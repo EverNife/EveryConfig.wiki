@@ -16,8 +16,8 @@
 export JAVA_HOME=/path/to/jdk-25      # PowerShell: $env:JAVA_HOME = "C:\path\to\jdk-25"
 
 ./gradlew build                       # compile + run all tests on Java 25
-./gradlew shadowJar                   # (n/a — FinalConfig ships a thin jar; see Installation)
-./gradlew publishToMavenLocal         # install br.com.finalcraft:FinalConfig:1.0.1 to ~/.m2
+./gradlew shadowJar                   # (n/a — EveryConfig ships a thin jar; see Installation)
+./gradlew publishToMavenLocal         # install br.com.finalcraft:EveryConfig:1.0.1 to ~/.m2
 ```
 
 ## The Java 8 runtime floor
@@ -61,7 +61,7 @@ renders across all four formats.
 
 ```bash
 ./gradlew test --tests "*YamlConfigTest"
-./gradlew test --tests "br.com.finalcraft.finalconfig.config.modules.*"   # all four codec contracts
+./gradlew test --tests "br.com.finalcraft.everyconfig.config.modules.*"   # all four codec contracts
 ./gradlew cleanTest test -PtestJdk=8                                       # force a re-run on Java 8
 ```
 

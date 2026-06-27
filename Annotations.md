@@ -1,6 +1,6 @@
 # Annotations
 
-FinalConfig's binding annotations live in `br.com.finalcraft.finalconfig.annotation`. They layer on top of
+EveryConfig's binding annotations live in `br.com.finalcraft.everyconfig.annotation`. They layer on top of
 plain Jackson, so native `@Json*` annotations keep working too (see [[Entity Binding|Entity-Binding]]).
 
 ## `@Key` — rename + case transform

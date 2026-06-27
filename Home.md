@@ -1,14 +1,14 @@
-# FinalConfig
+# EveryConfig
 
 **One config API. Every format. Comments included.**
 
-FinalConfig is a Jackson-backed configuration library for the JVM. The canonical state of a config is a Jackson
+EveryConfig is a Jackson-backed configuration library for the JVM. The canonical state of a config is a Jackson
 `ObjectNode` tree; a pluggable [[Codec|Codecs-and-Formats]] turns text ⇄ tree, a format-agnostic comment
 overlay preserves comments, and typed entity binding is a *derived view* that merges into the tree rather than
 replacing it.
 
-- **Group / artifact:** `br.com.finalcraft:FinalConfig` · **Version:** `1.0.1`
-- **Root package:** `br.com.finalcraft.finalconfig`
+- **Group / artifact:** `br.com.finalcraft:EveryConfig` · **Version:** `1.0.1`
+- **Root package:** `br.com.finalcraft.everyconfig`
 - Pure Java — no Bukkit/Spigot API, no EverNifeCore.
 
 ## What can it do?
@@ -27,7 +27,7 @@ replacing it.
 | Quick reference | [API Cheat Sheet](API-Cheat-Sheet) |
 | Surprises to avoid | [FAQ & Gotchas](FAQ) |
 
-## Hello, FinalConfig
+## Hello, EveryConfig
 
 ```java
 Config cfg = Config.open(Paths.get("server.yml"), new YamlCodec());

@@ -1,7 +1,7 @@
 # Editing this Wiki
 
 This wiki is a set of Markdown pages rendered by GitHub (GFM + the wiki-link extension). It lives in the
-`wiki/` directory of the project for editing, but is its **own** git repo (the GitHub `FinalConfig.wiki.git`)
+`wiki/` directory of the project for editing, but is its **own** git repo (the GitHub `EveryConfig.wiki.git`)
 and is gitignored by the main repo.
 
 ## Workflow
@@ -13,7 +13,7 @@ and is gitignored by the main repo.
 ```bash
 cd wiki
 # first time only:
-git init && git remote add origin <FinalConfig.wiki.git>
+git init && git remote add origin <EveryConfig.wiki.git>
 git add . && git commit -m "docs: update wiki" && git push -u origin master
 ```
 
@@ -34,7 +34,7 @@ grep -rnE '^\|.*\[\[[^]]*\|[^]]*\]\]' *.md   # should be empty
 - One `# H1` per page.
 - Prefer runnable example code over prose; show the code directly (no "30-second version" callout).
 - Use `>` callouts for the non-obvious — gotchas, comment fidelity, the in-memory-save principle.
-- Keep version coordinates (`FinalConfig:1.0.1`) consistent; they are maintained by hand. The library's major
+- Keep version coordinates (`EveryConfig:1.0.1`) consistent; they are maintained by hand. The library's major
   tracks Jackson's major (`1.x` ⟷ Jackson `2.x`).
 
 ## Special pages

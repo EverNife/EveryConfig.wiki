@@ -1,6 +1,6 @@
 # Installation
 
-FinalConfig is published as a **thin `java-library` jar** to `https://maven.petrus.dev/public`. Jackson is a
+EveryConfig is published as a **thin `java-library` jar** to `https://maven.petrus.dev/public`. Jackson is a
 normal transitive dependency (not relocated).
 
 ## Gradle
@@ -12,7 +12,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'br.com.finalcraft:FinalConfig:1.0.1'
+    implementation 'br.com.finalcraft:EveryConfig:1.0.1'
 }
 ```
 
@@ -26,7 +26,7 @@ dependencies {
 
 <dependency>
   <groupId>br.com.finalcraft</groupId>
-  <artifactId>FinalConfig</artifactId>
+  <artifactId>EveryConfig</artifactId>
   <version>1.0.1</version>
 </dependency>
 ```
@@ -40,13 +40,13 @@ dependencies {
 | `jackson-datatype-jsr310` | `java.time` (`Instant`, `LocalDate`, `Duration`, …) | runtime |
 | `jackson-datatype-jdk8` | `Optional` / `OptionalInt` | runtime |
 
-> Jackson types appear on FinalConfig's public surface (`Config.getRoot()` returns an `ObjectNode`), so
+> Jackson types appear on EveryConfig's public surface (`Config.getRoot()` returns an `ObjectNode`), so
 > `databind`/`dataformat` are `api`. The library's **major version tracks Jackson's major**: `1.x` ⟷ Jackson
-> `2.x`. Adopting Jackson 3 (`tools.jackson.*`) would be FinalConfig `2.x`.
+> `2.x`. Adopting Jackson 3 (`tools.jackson.*`) would be EveryConfig `2.x`.
 
 ## Shading on Bukkit/Spigot
 
-A plugin that bundles FinalConfig should run its own `shadowJar` and **relocate `com.fasterxml.jackson` and
+A plugin that bundles EveryConfig should run its own `shadowJar` and **relocate `com.fasterxml.jackson` and
 `org.yaml.snakeyaml`** in *its* shade step:
 
 ```groovy
@@ -57,11 +57,11 @@ shadowJar {
 ```
 
 > Relocation policy belongs at the **leaf** artifact (your plugin) — the only place that knows the server's
-> classpath. FinalConfig ships thin on purpose and never relocates for you.
+> classpath. EveryConfig ships thin on purpose and never relocates for you.
 
 ## Runtime requirement
 
-FinalConfig runs on **Java 8+** (bytecode targets Java 8). See [[Building & Testing|Building-and-Testing]] for
+EveryConfig runs on **Java 8+** (bytecode targets Java 8). See [[Building & Testing|Building-and-Testing]] for
 the build toolchain.
 
 → Next: [[Quick Start]]

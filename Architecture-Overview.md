@@ -1,6 +1,6 @@
 # Architecture Overview
 
-FinalConfig is a thin set of layers over one canonical Jackson tree.
+EveryConfig is a thin set of layers over one canonical Jackson tree.
 
 ```
         text (yaml / json / toml / jsonc)

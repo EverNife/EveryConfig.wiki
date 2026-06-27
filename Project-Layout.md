@@ -1,15 +1,15 @@
 # Project Layout
 
-Single-module Gradle project; base package `br.com.finalcraft.finalconfig`.
+Single-module Gradle project; base package `br.com.finalcraft.everyconfig`.
 
 ```
-FinalConfig/
+EveryConfig/
 ├── build.gradle                     # java-library + maven-publish; Java 25 toolchain, Jabel -> Java 8 floor
 ├── gradle/libs.versions.toml        # version catalog (single source of truth for versions)
 ├── gradle.properties                # auto-download off; Gradle auto-detects local JDKs
 └── src/
-    ├── main/java/br/com/finalcraft/finalconfig/
-    │   ├── FCVersion.java               # version marker (mirrors the Gradle version)
+    ├── main/java/br/com/finalcraft/everyconfig/
+    │   ├── ECVersion.java               # version marker (mirrors the Gradle version)
     │   ├── config/                      # Config (dynamic API + lifecycle), LoadStatus, ConfigIOException
     │   │   └── section/                 # ConfigSection (scoped path view)
     │   ├── core/
@@ -18,15 +18,15 @@ FinalConfig/
     │   │   ├── coerce/                  # NodeCoercion (the Java <-> Jackson seam)
     │   │   └── comment/                 # CommentTree, CommentType (the comment overlay)
     │   ├── codec/                       # Codec SPI, CommentFidelity, CommentAware, ObjectMapperAware,
-    │   │   │                            #   CodecRegistry, CodecException, FCMapperProfiles
+    │   │   │                            #   CodecRegistry, CodecException, ECMapperProfiles
     │   │   └── jackson/                 # JsonCodec, YamlCodec, TomlCodec, JsoncCodec
     │   ├── io/                          # Backend, AtomicFileBackend, FilePollWatcher, ConfigExecutor
     │   ├── binding/                     # EntityBinder, BindOptions, BindException, LoadIssue, LoadIssueAware
     │   │   ├── schema/                  # Schema, SchemaCache, ClosedSchema, BindingNames
     │   │   ├── merge/                   # SmartMerge, IdIndexer, PostInjectInvoker
-    │   │   └── introspect/              # FinalConfigAnnotationIntrospector, FinalConfigModule, EnumNameSerializer
+    │   │   └── introspect/              # EveryConfigAnnotationIntrospector, EveryConfigModule, EnumNameSerializer
     │   └── annotation/                  # @Key, @Comment, @Section, @Id, @PostInject, KeyTransformCase, CommentMode
-    └── test/java/br/com/finalcraft/finalconfig/
+    └── test/java/br/com/finalcraft/everyconfig/
         ├── config/
         │   ├── data/                    # shared DTOs for the contract suite (Dtos)
         │   └── modules/                 # AbstractConfigTest + json/ yaml/ toml/ jsonc/ subclasses

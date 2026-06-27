@@ -59,5 +59,5 @@ only the comment overlay for those exotic shapes is best-effort.
 
 ## Do I need to shade Jackson?
 
-Not in the library — FinalConfig ships thin. A **Bukkit/Spigot plugin** that bundles it should relocate
+Not in the library — EveryConfig ships thin. A **Bukkit/Spigot plugin** that bundles it should relocate
 `com.fasterxml.jackson` and `org.yaml.snakeyaml` in its own shade step. See [[Installation]].

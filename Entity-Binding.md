@@ -81,7 +81,7 @@ cfg.bind(Cfg.class, codec, BindOptions.defaults().withObsoletePolicy(BindOptions
 
 ## Native Jackson annotations
 
-Because the mapper is plain Jackson, native annotations work alongside FinalConfig's:
+Because the mapper is plain Jackson, native annotations work alongside EveryConfig's:
 `@JsonProperty`, `@JsonIgnore`, `@JsonAlias`, `@JsonTypeInfo`/`@JsonSubTypes` (polymorphism), etc.
 
 ```java

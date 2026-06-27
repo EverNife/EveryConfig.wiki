@@ -1,4 +1,4 @@
-### FinalConfig
+### EveryConfig
 
 [🏠 Home](Home)
 
