@@ -39,6 +39,16 @@ cfg.getComment("server.port", CommentType.SIDE);           // the side comment
 
 `getOrSetDefaultValue(path, def, comment)` uses the **set-if-absent** rule for the comment.
 
+A **scalar list** can carry a per-element block comment, addressed by the dotted index — `setComment("tags.0",
+…)` comments the first element, `"tags.2"` the third:
+
+```java
+cfg.setComment("tags.0", "the primary tag");
+```
+
+> Per-element list comments round-trip on **YAML only** — JSON, TOML and JSONC drop them. Object/nested list
+> elements are not addressed this way. See [[Codecs & Formats|Codecs-and-Formats]].
+
 ### Annotation
 
 ```java
@@ -71,6 +81,7 @@ won't overwrite the migrated comment.
 cfg.migrateKey("oldName", "newName");
 ```
 
-> It moves only the path's **own** comment, not the comments of its descendants.
+> It moves the **whole comment subtree** — the key's own comment **and** those of every descendant path — so a
+> nested section keeps all of its documentation across the rename.
 
 → See also [[The Dynamic API|Dynamic-API]] · [[Annotations]]

@@ -20,6 +20,26 @@ public int ttlSeconds;           // -> "ttl_seconds"
 
 `KeyTransformCase`: `NONE`, `KEBAB_CASE`, `SNAKE_CASE`, `CAMEL_CASE`, `UPPER_CAMEL_CASE`.
 
+### Class-wide naming via `@JsonNaming`
+
+Apply one case to **every** property of a class instead of annotating each field. Use Jackson's `@JsonNaming`
+with the ready-made `KeyCaseStrategy.Kebab` / `KeyCaseStrategy.Snake` (in
+`br.com.finalcraft.everyconfig.binding.introspect`):
+
+```java
+@JsonNaming(KeyCaseStrategy.Kebab.class)
+class PoolConfig {
+    public int maxPoolSize = 10;     // -> "max-pool-size"
+    public String serverHost = "h";  // -> "server-host"
+
+    @Key("HOST")                     // a field-level @Key overrides the strategy
+    public String legacy = "x";      // -> "HOST" (verbatim)
+}
+```
+
+It is opt-in per class (not installed globally), so only annotated classes are affected. A field-level `@Key`
+always wins — `@Key("literal")` keeps its name verbatim and `@Key(transformCase = ...)` applies its own case.
+
 ## `@Comment` — documentation, two modes
 
 On a field it seeds a block comment; on a type it seeds the file header. `String[]` value = multi-line.
@@ -38,7 +58,7 @@ public int retries = 3;
 - On a `NONE`-fidelity codec the seed is a no-op (no comment emitted). See
   [[Default Values & Comments|Default-Values-and-Comments]].
 
-## `@Section` — place a flat field under a nested path
+## `@Section` — place a field under a nested path
 
 ```java
 @Section("database.pool")
@@ -46,9 +66,19 @@ public int retries = 3;
 public int maxSize = 50;          // written at database.pool.max-size, surfaced back on read
 ```
 
-> **Top-level fields only.** A flat field is relocated to the nested path on write and brought back on read. A
-> `@Section` on a field of a nested POJO is not relocated. With sections present, the merge forces
-> `ObsoletePolicy.PRESERVE` for that type (the schema is flat while the tree is nested).
+A flat field is relocated to the nested path on write and brought back on read. The path is **relative to the
+field's owner**, so a `@Section` field of a nested POJO is relocated under that POJO's own location too.
+
+```java
+class Server {
+    @Section("network.tuning")
+    public int backlog = 128;     // a Server at "server" -> server.network.tuning.backlog
+}
+```
+
+> **Not inside a `List`/`Map` element.** A `@Section` on a field of a collection element is unsupported — a
+> collection element has no stable path. A sectioned type honors `ObsoletePolicy.REMOVE` (it is no longer
+> forced to `PRESERVE`).
 
 ## `@Id` — collection indexing
 

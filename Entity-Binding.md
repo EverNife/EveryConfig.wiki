@@ -18,6 +18,41 @@ DbConfig db = binder.bind();
 List<LoadIssue> issues = binder.lastLoadIssues();
 ```
 
+## Read a subtree: `getLoadable`
+
+`getLoadable(path, type)` is the **path-scoped `loadAs`** — it binds the subtree at a dotted path to a
+fresh POJO. An absent path binds the type's defaults; a root path (`""` or `null`) binds the whole tree.
+
+```java
+PoolConfig pool = cfg.getLoadable("database.pool", PoolConfig.class);   // bind just database.pool
+```
+
+The 2-arg form uses the codec the config was opened with (it throws `IllegalStateException` if the config
+was opened without one, e.g. `new Config()`); pass a codec explicitly to override:
+
+```java
+PoolConfig pool = cfg.getLoadable("database.pool", PoolConfig.class, codec);
+```
+
+## Value + issues together: `BindResult`
+
+`loadAs`/`readIdCollection` discard the issues collected for the call. The `*Result` variants return a
+`BindResult<T>` — the value and the issue list (an unmodifiable snapshot) **travel together**, so a later
+bind can't overwrite them out from under you:
+
+```java
+import br.com.finalcraft.everyconfig.binding.BindResult;
+
+BindResult<DbConfig> r = cfg.loadAsResult(DbConfig.class, codec);
+DbConfig db = r.value();
+if (r.hasIssues()) log.warn("{} bind issue(s): {}", r.issues().size(), r.issues());
+
+BindResult<List<Server>> servers = cfg.readIdCollectionResult("servers", Server.class, codec);
+```
+
+The same `BindResult` comes off an `EntityBinder` via `binder.bindResult()`. The old stateful getters
+(`EntityBinder.lastLoadIssues()`, `Config.lastIdCollectionIssues()`) still work unchanged.
+
 ## Write: `mergeFrom`
 
 ```java
@@ -74,10 +109,30 @@ take a `List<LoadIssue>` to inspect them and decide whether to reject the config
 
 - **`PRESERVE`** (default) — keep it untouched (the tree always wins).
 - **`REMOVE`** — strip it from the tree during the merge (opt-in; destroys data the schema dropped).
+- **`COMMENT_OUT`** — keep the key (its data survives, like `PRESERVE`) but stamp an authoritative
+  deprecation block comment on it, overwriting any stale comment it carried.
 
 ```java
 cfg.bind(Cfg.class, codec, BindOptions.defaults().withObsoletePolicy(BindOptions.ObsoletePolicy.REMOVE));
 ```
+
+> **`COMMENT_OUT` is LOSSLESS-codecs only.** On a codec that can't round-trip a comment losslessly
+> (a `NONE`/`LOSSY` codec, e.g. JSON/JSONC) it degrades to `PRESERVE` — the key is kept, no marker written.
+
+## Sectioned fields and `@Section`
+
+[[@Section|Annotations]] relocates a field under a dotted path. It applies to a field of a **nested POJO**
+too — there the path is relative to that POJO's own location, not the document root:
+
+```java
+class Server {
+    @Section("network") int port = 25565;   // under <server-location>.network.port
+}
+```
+
+> A `@Section` field inside a `List`/`Map` element is unsupported (a collection element has no stable path).
+> A sectioned type now **honors `ObsoletePolicy.REMOVE`** — its obsolete keys are stripped like any other,
+> no longer forced to `PRESERVE`.
 
 ## Native Jackson annotations
 
@@ -93,6 +148,8 @@ class Holder {
 }
 ```
 
-> Polymorphic round-trips work and the type tag survives a merge.
+> Polymorphic round-trips work and the type tag survives a merge — including under
+> `ObsoletePolicy.REMOVE`: the `@JsonTypeInfo` discriminator is treated as a declared key, not an obsolete
+> one, so it is never stripped.
 
 → See also [[Annotations]] · [[@Id Collections|Id-Collections]]

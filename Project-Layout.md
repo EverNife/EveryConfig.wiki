@@ -14,7 +14,7 @@ EveryConfig/
     │   │   └── section/                 # ConfigSection (scoped path view)
     │   ├── core/
     │   │   ├── KeyOrder.java            # captured key order, consulted on save
-    │   │   ├── tree/                    # Path, PathOptions (dotted-path utilities)
+    │   │   ├── tree/                    # DPath, PathOptions (dotted-path utilities; DPath avoids java.nio.file.Path)
     │   │   ├── coerce/                  # NodeCoercion (the Java <-> Jackson seam)
     │   │   └── comment/                 # CommentTree, CommentType (the comment overlay)
     │   ├── codec/                       # Codec SPI, CommentFidelity, CommentAware, ObjectMapperAware,

@@ -14,9 +14,16 @@ cfg.setValue("note", "hi", "a comment");   // value + comment in one call
 
 boolean removed = cfg.removeValue("a.b");  // returns true if it existed; drops the subtree's comments
 cfg.clear("a.b");                          // alias for removeValue
+
+cfg.migrateKey("old.path", "new.path");    // move data + its full comment subtree to a new path
 ```
 
 Replacing a container subtree drops the comments of its descendants (they no longer apply).
+
+`migrateKey` is the explicit rename hook for a config migration (reconciliation never infers a rename).
+It carries the key's own block/side comment AND those of **every descendant path**, written as
+authoritative so they are preserved (not re-seeded). A root path, an equal path, or an absent source is a
+no-op.
 
 ## Typed getters
 
@@ -82,6 +89,23 @@ db.setValue("url", "jdbc:...");      // writes "database.url"
 db.getInt("pool.size");              // reads "database.pool.size"
 db.getSectionKey();                  // "database"
 ```
+
+## Path-scoped typed read
+
+`getLoadable(path, type)` binds the subtree at a dotted path to a fresh POJO — the path-scoped form of
+`loadAs`. The 2-arg form uses the codec the config was opened with; pass a `Codec` to override it.
+
+```java
+DbConfig db = cfg.getLoadable("database", DbConfig.class);  // bind the "database" subtree
+DbConfig db = cfg.getLoadable("database", DbConfig.class, yamlCodec);
+
+cfg.getLoadable("missing", DbConfig.class);  // absent path → the type's defaults
+cfg.getLoadable("", Root.class);             // root path ("" or null) → the whole tree
+```
+
+> The 2-arg form throws `IllegalStateException` if the config was built without a codec (`new Config()`).
+> The full binding model (`@Key`, `@Comment`, `@Section`, lenient vs. strict, `LoadIssue`s) lives in
+> [[Entity Binding|Entity-Binding]].
 
 ## The escape hatch
 

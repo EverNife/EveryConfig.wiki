@@ -64,4 +64,18 @@ List<Node> nodes = cfg.readIdCollection("nodes", Node.class, codec);   // uuid r
 List<LoadIssue> issues = cfg.lastIdCollectionIssues();   // from the most recent readIdCollection
 ```
 
+`readIdCollectionResult` returns the list and its issues together in a `BindResult<List<T>>`, so the issues
+travel with the value instead of living in a getter a later read could overwrite.
+
+```java
+BindResult<List<Account>> result = cfg.readIdCollectionResult("accounts", Account.class, codec);
+List<Account> back = result.value();
+if (result.hasIssues()) {
+    for (LoadIssue issue : result.issues()) { /* report or log */ }
+}
+```
+
+> `result.issues()` is an unmodifiable snapshot taken for that read; the stateful `lastIdCollectionIssues()`
+> still works and returns the same issues.
+
 → See also [[Entity Binding|Entity-Binding]] · [[Annotations]]

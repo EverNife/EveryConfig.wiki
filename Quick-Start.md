@@ -13,6 +13,15 @@ import java.nio.file.Paths;
 Config cfg = Config.open(Paths.get("server.yml"), new YamlCodec());
 ```
 
+Or skip the codec — `Config.open(String)` (also `File`/`Path`) derives it from the file-name extension:
+
+```java
+Config cfg = Config.open("server.yml");   // .yml -> YamlCodec, .toml -> TomlCodec, .json -> JsonCodec, ...
+```
+
+> This is fail-fast, not magic: a missing or unknown extension throws a `CodecException` — it never guesses a
+> format. Pass a codec explicitly (`open(path, codec)`) to override.
+
 `Config.open` never throws on a bad file: an absent file starts empty, and a malformed one is backed up to
 `.bak` and starts empty (see [[Lifecycle, Reload & Watching|Lifecycle-and-Reload]]).
 
@@ -74,6 +83,14 @@ ServerConfig sc = cfg.loadAs(ServerConfig.class, new YamlCodec());   // bind + r
 sc.maxPlayers = 50;
 cfg.mergeFrom(sc, new YamlCodec());   // merge back into the tree (unknown keys survive)
 cfg.save();
+```
+
+When the config was opened via `Config.open(...)`, `getLoadable` binds a subtree without restating the codec —
+the 2-arg form reuses the one the config carries:
+
+```java
+ServerConfig sc = cfg.getLoadable("server", ServerConfig.class);   // path-scoped loadAs
+// "" or null -> the whole tree; an absent path -> the type's defaults
 ```
 
 ## 6. Switch format — change one line

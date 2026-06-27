@@ -70,6 +70,23 @@ Block/side/header/footer comments and key order round-trip. Long scalars stay on
 leading `---` marker. The comment parser is line-based and covers common block-style YAML; exotic constructs
 (`#` inside a `|` block scalar, multi-line flow) are not specially handled.
 
+A **per-element block comment on a scalar list item** round-trips, addressed by its dotted index `list.0`,
+`list.2`, … — **YAML only**. (TOML/JSON/JSONC do not carry per-list-item comments.)
+
+```java
+config.setValue("tags", Arrays.asList("alpha", "beta"));
+config.setComment("tags.0", "the primary tag");   // block comment above the first item
+```
+```yaml
+tags:
+  # the primary tag
+  - alpha
+  - beta
+```
+
+> Only a **scalar** sequence carries per-element comments; an object/nested sequence renders whole. A scalar
+> sequence with no element comment is emitted unchanged, so this never alters an existing layout.
+
 ### JSON (NONE)
 Strict, pretty-printed RFC JSON. Explicit `null`s are kept (they are user data). Comments are never emitted.
 
@@ -78,6 +95,23 @@ Nested objects become `[table.path]` sections (a table's own scalars are emitted
 requires); `#` comments round-trip. **TOML has no `null`** — a `null` value is omitted on write (see
 [[FAQ & Gotchas|FAQ]]). A very large integer the TOML reader can't round-trip is stored as a quoted string so
 it still reads back as the same digits.
+
+A list whose **every element is a non-empty object** (e.g. a `List<POJO>`) emits as idiomatic repeated
+`[[path]]` **array-of-tables** blocks; a scalar, empty, or mixed-element array stays inline. The read side and
+the canonical tree are identical either way — this is purely a write-time rendering choice.
+
+```toml
+# a List<Server> renders as array-of-tables
+[[servers]]
+host = "a.example"
+port = 25565
+
+[[servers]]
+host = "b.example"
+port = 25566
+
+ports = [25565, 25566]   # a scalar array stays inline
+```
 
 ### JSONC (LOSSY)
 JSON plus `//` (and `/* */`) comments and trailing commas on read; `//` block/side comments on write. Comment

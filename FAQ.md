@@ -36,10 +36,25 @@ It shouldn't — a binding save **merges**: the tree wins and unknown keys survi
 `ObsoletePolicy.REMOVE`, that strips keys the schema no longer declares — that's opt-in and destructive. The
 default is `PRESERVE`.
 
+## How do I keep an obsolete key but mark it deprecated?
+
+Bind with `ObsoletePolicy.COMMENT_OUT` — it keeps the key (the data survives, as with `PRESERVE`) but stamps
+an authoritative deprecation block comment on it, overwriting any stale comment it carried.
+
+```java
+BindOptions opts = BindOptions.defaults()
+        .withObsoletePolicy(BindOptions.ObsoletePolicy.COMMENT_OUT);
+```
+
+> **LOSSLESS codecs only.** On a codec that can't round-trip a comment losslessly (JSON = `NONE`, JSONC =
+> `LOSSY`) it degrades to `PRESERVE`: the key is kept, but no marker is written.
+
 ## `@Section` on a nested POJO field didn't move
 
-`@Section` relocates **top-level fields only**. A `@Section` on a field of a nested POJO is not relocated, and
-with sections present the merge forces `ObsoletePolicy.PRESERVE` for that type. See [[Annotations]].
+It should — `@Section` relocates a field of a nested POJO too, with the path taken **relative to that POJO's
+own location**. The one unsupported spot is a `@Section` field inside a `List`/`Map` element (a collection
+element has no stable path). A sectioned type also honors `ObsoletePolicy.REMOVE` like any other. See
+[[Annotations]].
 
 ## Which getter for a value stored as a quoted number?
 
@@ -56,6 +71,19 @@ the default. Use `getValue`/`getNode` to tell a real value from null. See [[The 
 The YAML comment parser is line-based and covers common block-style YAML. A `#` inside a `|`/`>` block scalar,
 anchors/merge-keys, explicit `? :` keys, or multi-line flow can mis-attach a comment. The data is unaffected;
 only the comment overlay for those exotic shapes is best-effort.
+
+## Does `Config.open` guess the file format?
+
+No — it never sniffs content. The single-arg overloads derive the codec from the **file-name extension** via
+`CodecRegistry.defaults().forFile(...)` and fail fast: a missing or unregistered extension throws a
+`CodecException`. Pass a codec explicitly to override or to use an unconventional name:
+
+```java
+Config c = Config.open("settings.yml");                  // codec from ".yml"
+Config c = Config.open(Paths.get("settings.cfg"), new YamlCodec()); // explicit
+```
+
+See [[Lifecycle, Reload & Watching|Lifecycle-and-Reload]].
 
 ## Do I need to shade Jackson?
 
