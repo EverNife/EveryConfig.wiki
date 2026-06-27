@@ -5,8 +5,9 @@ This walks from an empty file to a typed, documented, reloadable config.
 ## 1. Open a config over a file
 
 ```java
-import br.com.finalcraft.finalconfig.config.Config;
-import br.com.finalcraft.finalconfig.codec.jackson.YamlCodec;
+import br.com.finalcraft.everyconfig.config.Config;
+import br.com.finalcraft.everyconfig.codec.jackson.YamlCodec;
+
 import java.nio.file.Paths;
 
 Config cfg = Config.open(Paths.get("server.yml"), new YamlCodec());

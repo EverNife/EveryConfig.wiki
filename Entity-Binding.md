@@ -43,15 +43,23 @@ cfg.contains("legacy.extra");   // still true — unknown keys survive the merge
 `BindOptions` controls how a value that can't be coerced to its field type is handled.
 
 ```java
-import br.com.finalcraft.finalconfig.binding.BindOptions;
+import br.com.finalcraft.everyconfig.binding.BindOptions;
 
 // LENIENT (default): a bad value is recorded as a LoadIssue and the field keeps its real default
 EntityBinder<Cfg> b = cfg.bind(Cfg.class, codec);
-Cfg c = b.bind();
-b.lastLoadIssues();   // e.g. ['port' = 'NaN' (expected int): ...]
+        Cfg c = b.bind();
+b.
+
+        lastLoadIssues();   // e.g. ['port' = 'NaN' (expected int): ...]
 
 // STRICT: the first mismatch throws BindException
-cfg.bind(Cfg.class, codec, BindOptions.defaults().withCoercion(BindOptions.Coercion.STRICT)).bind();
+cfg.
+
+        bind(Cfg .class, codec, BindOptions.defaults().
+
+        withCoercion(BindOptions.Coercion.STRICT)).
+
+        bind();
 ```
 
 A `LoadIssue` carries the `key`, the `rawValue`, the `targetType` and a `message`. A `@PostInject` method may
