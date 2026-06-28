@@ -102,4 +102,25 @@ Config cfg = Config.open(Paths.get("server.toml"), new TomlCodec());
 // or new JsonCodec() / new JsoncCodec()
 ```
 
+Already opened over a file? You don't have to reopen to change formats:
+
+```java
+cfg.save(new JsonCodec());        // one-shot: write THIS snapshot as JSON; the live codec is unchanged
+cfg.changeCodec(new TomlCodec()); // switch the format for every later save() (the file path is untouched)
+```
+
+Need a config with no file at all — a default template, a test fixture? `Config.inMemory()` gives the full
+typed/POJO API (path API, `getValue(path, type)`, `@Key`/`@Section`/`@Comment`) but has no back-store, so
+`save()` throws:
+
+```java
+Config template = Config.inMemory();
+template.setValue("server.port", 25565);
+ServerConfig sc = template.getValue("server", ServerConfig.class);
+```
+
+> A bare `new Config()` is different: it has no codec, so it accepts only native values (scalars, `Map`,
+> `List`, `JsonNode`) — a POJO `setValue`/`getValue` needs a codec, which `Config.open(...)` or
+> `Config.inMemory()` supply.
+
 → Next: [[Architecture Overview|Architecture-Overview]] · [[The Dynamic API|Dynamic-API]]

@@ -41,6 +41,7 @@ public interface Codec {
     String formatId();
     String[] fileExtensions();          // lowercase, no dot; first = canonical
     CommentFidelity commentFidelity();
+    default Charset charset() { return StandardCharsets.UTF_8; }  // bytes <-> text for the back-store
     JsonNode readTree(String text);     // text -> canonical tree (unknown keys survive)
     String writeTreePlain(JsonNode t);  // tree -> text, no structural comments
     <V> V treeToValue(JsonNode n, JavaType t);
@@ -62,6 +63,28 @@ registry.register(new MyCustomCodec());                   // last registration f
 
 Resolution is by **extension only** — it never content-sniffs (a YAML and a JSON document overlap, so guessing
 is ambiguous). An unknown extension throws `CodecException`.
+
+## Changing format at runtime & the in-memory codec
+
+A file-backed `Config` is not pinned to the codec it opened with:
+
+```java
+Config cfg = Config.open("server.yml");   // live codec = YamlCodec
+
+cfg.save(new TomlCodec());                 // one-shot: write TOML to the same file; live codec stays YAML
+cfg.changeCodec(new JsonCodec());          // switch the format used by every subsequent save()
+cfg.save();                                // now emits JSON
+```
+
+> Neither call renames the file. Writing a format the extension doesn't imply is your call — a later
+> extension-inferred `Config.open` would resolve the wrong codec. Going from a comment-bearing codec to JSON
+> (`NONE`) drops the comment overlay on the next save.
+
+`InMemoryCodec` (`formatId "memory"`) backs `Config.inMemory()`: it carries the storage-safe Jackson mapper, so
+the full typed/POJO flow works, but it declares **no file extensions** and `CommentFidelity.NONE`, so it is
+never registered and never chosen by file-name inference. Its `readTree`/`writeTreePlain` throw — an in-memory
+config has no text format until you `save(realCodec)` or `changeCodec(realCodec)`. See
+[[Lifecycle, Reload & Watching|Lifecycle-and-Reload]] for `Config.inMemory()`.
 
 ## Format-specific notes
 

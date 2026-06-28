@@ -43,10 +43,10 @@ file.
 How durably each `save()` must land is fixed at open time by a third `open` argument:
 
 ```java
-Config cfg = Config.open(path, codec, Backend.Durability.FSYNC);
+Config cfg = Config.open(path, codec, BackStore.Durability.FSYNC);
 ```
 
-| `Backend.Durability` | Behavior |
+| `BackStore.Durability` | Behavior |
 |---|---|
 | `OS_CACHE` (default) | returns once the atomic rename is visible; the bytes may still live only in the OS page cache |
 | `FSYNC` | forces the bytes **and** the rename to the storage device before returning — slower, but survives an OS/power crash |
@@ -58,6 +58,38 @@ Config cfg = Config.open(path, codec, Backend.Durability.FSYNC);
 > the file first** — it dumps the in-memory tree. If something edits the file on disk while your app holds the
 > config, that edit is overwritten on the next `save()` unless you `reload()` to pick it up. Editing a running
 > app's config without a reload is an anti-pattern.
+
+## In-memory configs & changing format
+
+`Config.inMemory()` builds a Config with **no file** but the full typed/POJO API — `setValue`-merge,
+`getValue(path, type)`, `@Key`/`@Section`/`@Comment`, enum-by-name, `java.time`, `Optional`. It is the right
+handle for a transient or test config; `save()` throws because there is nowhere to write.
+
+```java
+Config cfg = Config.inMemory();
+cfg.setValue("database.pool.size", 16);
+DbSettings db = cfg.getValue("database", DbSettings.class);
+// cfg.save();  // throws — no back-store; persist with save(codec) below
+```
+
+> `Config.inMemory()` is **not** the same as a bare `new Config()`. `inMemory()` carries a codec, so it accepts
+> any annotation-aware POJO; `new Config()` has no codec and accepts only native values (scalar / `Map` / list
+> / `JsonNode`).
+
+A file-backed Config can persist or re-target a **different format** without re-opening:
+
+```java
+Config cfg = Config.open("server.yml");      // live codec = YamlCodec
+
+cfg.save(new JsonCodec());                    // one-shot: write JSON to the same file; live codec unchanged
+cfg.changeCodec(new TomlCodec());             // switch the format used by every subsequent save()
+cfg.save();                                   // now emits TOML
+```
+
+> `save(codec)` and `changeCodec(codec)` write through the new format but **do not rename the file**. Emitting
+> a format the extension does not imply is your call — a later extension-inferred `Config.open` would pick the
+> wrong codec. Switching from a comment-bearing codec (YAML/TOML/JSONC) to JSON (`NONE`) drops the comment
+> overlay on the next save.
 
 ## Reload
 

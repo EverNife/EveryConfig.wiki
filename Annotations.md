@@ -80,24 +80,25 @@ class Server {
 > collection element has no stable path. A sectioned type honors `ObsoletePolicy.REMOVE` (it is no longer
 > forced to `PRESERVE`).
 
-## `@Id` — collection indexing
+## `@KeyIndex` — collection indexing
 
-Marks the field whose value becomes the section key for `writeIdCollection` / `readIdCollection`.
+Marks the field whose value becomes the section key for `writeKeyIndexCollection` / `readKeyIndexCollection`.
 
 ```java
 class Account {
-    @Id public String name;
+    @KeyIndex public String name;
     public int balance;
 }
 ```
 
-Exactly one `@Id` per class; valid types are `String`, the boxed/primitive numerics, `boolean`, and `UUID`. See
-[[@Id Collections|Id-Collections]].
+Exactly one `@KeyIndex` per class; valid types are `String`, the boxed/primitive numerics, `boolean`, and
+`UUID`. See [[@KeyIndex Collections|KeyIndex-Collections]].
 
-## `@PostLoad` — run after binding
+## Lifecycle hooks — `@PreLoad` / `@PostLoad` / `@PreSave` / `@PostSave`
 
-A method (no args, or a single `List<LoadIssue>`) invoked once after a bind completes. Use it to validate or
-derive state.
+A method (no args, or a single `ConfigContext`) invoked once around a bind. `@PostLoad` is the most common —
+use it to validate or derive state after the tree is read into the entity. The `ConfigContext` carries the
+bound `section()` and, **only at `@PostLoad`**, the lenient-bind `issues()`.
 
 ```java
 class Cfg {
@@ -109,13 +110,15 @@ class Cfg {
     }
 
     @PostLoad
-    void check(List<LoadIssue> issues) {   // receives the lenient-bind issues
-        if (!issues.isEmpty()) log.warn("config had {} issues", issues.size());
+    void check(ConfigContext ctx) {        // ctx.issues() are the lenient-bind issues (PostLoad only)
+        if (!ctx.issues().isEmpty()) log.warn("config had {} issues", ctx.issues().size());
     }
 }
 ```
 
-- Inherited `@PostLoad` methods (super + sub) all run, de-duplicated by method name.
+- The four hooks fire around the POJO ⇄ tree binding (`read`/`write`), not the file flush.
+- Inherited hook methods (super + sub) all run, de-duplicated by method name.
 - An exception thrown inside is wrapped in a `BindException` (a `BindException` thrown inside propagates as-is).
+- The opt-in `ConfigLifecycle` interface offers the same four hooks for types you cannot annotate.
 
-→ See also [[Entity Binding|Entity-Binding]] · [[@Id Collections|Id-Collections]]
+→ See also [[Entity Binding|Entity-Binding]] · [[@KeyIndex Collections|KeyIndex-Collections]]

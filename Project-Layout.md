@@ -10,7 +10,8 @@ EveryConfig/
 └── src/
     ├── main/java/br/com/finalcraft/everyconfig/
     │   ├── ECVersion.java               # version marker (mirrors the Gradle version)
-    │   ├── config/                      # Config (dynamic API + lifecycle), LoadStatus, ConfigIOException
+    │   ├── config/                      # Config (dynamic API + lifecycle + inMemory/changeCodec), LoadStatus,
+    │   │   │                            #   MigrationResult, ConfigIOException
     │   │   └── section/                 # ConfigSection (scoped path view)
     │   ├── core/
     │   │   ├── KeyOrder.java            # captured key order, consulted on save
@@ -19,13 +20,14 @@ EveryConfig/
     │   │   └── comment/                 # CommentTree, CommentType (the comment overlay)
     │   ├── codec/                       # Codec SPI, CommentFidelity, CommentAware, ObjectMapperAware,
     │   │   │                            #   CodecRegistry, CodecException, ECMapperProfiles
-    │   │   └── jackson/                 # JsonCodec, YamlCodec, TomlCodec, JsoncCodec
-    │   ├── io/                          # Backend, AtomicFileBackStore, FilePollWatcher, ConfigExecutor
-    │   ├── binding/                     # EntityBinder, BindOptions, BindException, LoadIssue, LoadIssueAware
+    │   │   └── jackson/                 # JsonCodec, YamlCodec, TomlCodec, JsoncCodec, InMemoryCodec
+    │   ├── io/                          # BackStore (+ Durability), AtomicFileBackStore, FilePollWatcher, ConfigExecutor
+    │   ├── binding/                     # EntityBinder, BindOptions, BindException, LoadIssue, LoadIssueAware, ConfigLifecycle
     │   │   ├── schema/                  # Schema, SchemaCache, ClosedSchema, BindingNames
-    │   │   ├── merge/                   # SmartMerge, IdIndexer, LifecycleInvoker
+    │   │   ├── merge/                   # SmartMerge, KeyIndexer, LifecycleInvoker
     │   │   └── introspect/              # EveryConfigAnnotationIntrospector, EveryConfigModule, EnumNameSerializer
-    │   └── annotation/                  # @Key, @Comment, @Section, @Id, @PostLoad, KeyTransformCase, CommentMode
+    │   └── annotation/                  # @Key, @Comment, @Section, @KeyIndex, @PreLoad/@PostLoad/@PreSave/@PostSave,
+    │                                    #   KeyTransformCase, CommentMode
     └── test/java/br/com/finalcraft/everyconfig/
         ├── config/
         │   ├── data/                    # shared DTOs for the contract suite (Dtos)
@@ -40,6 +42,6 @@ EveryConfig/
 - `codec` knows the formats; `codec.jackson` holds the four concrete codecs.
 - `io` is file I/O only (no format knowledge).
 - `binding` is split by concern: the public API in `binding`, the schema model in `binding.schema`, the merge +
-  `@Id` logic in `binding.merge`, and the Jackson bridge in `binding.introspect`.
+  `@KeyIndex` logic in `binding.merge` (`KeyIndexer`), and the Jackson bridge in `binding.introspect`.
 
 → See also [[Architecture Overview|Architecture-Overview]]

@@ -20,8 +20,8 @@ replacing it.
 | Seed defaults + document them | [Default Values & Comments](Default-Values-and-Comments) |
 | Pick a format (YAML/JSON/TOML/JSONC) | [Codecs & Formats](Codecs-and-Formats) |
 | Map config to typed objects | [Entity Binding](Entity-Binding) |
-| Use `@Key` / `@Comment` / `@Section` / `@Id` / `@PostLoad` | [Annotations](Annotations) |
-| Store a keyed collection | [@Id Collections](Id-Collections) |
+| Use `@Key` / `@Comment` / `@Section` / `@KeyIndex` / `@PostLoad` | [Annotations](Annotations) |
+| Store a keyed collection | [@KeyIndex Collections](KeyIndex-Collections) |
 | Save / reload / watch a file | [Lifecycle, Reload & Watching](Lifecycle-and-Reload) |
 | How it fits together | [Architecture Overview](Architecture-Overview) |
 | Quick reference | [API Cheat Sheet](API-Cheat-Sheet) |
@@ -43,5 +43,9 @@ Switch the codec and the same code writes TOML, JSON or JSONC:
 ```java
 Config cfg = Config.open(Paths.get("server.toml"), new TomlCodec());
 ```
+
+No file? `Config.inMemory()` gives the full typed/POJO API with no back-store (`save()` throws). Already
+opened over a file? `cfg.save(new JsonCodec())` persists one snapshot in another format without changing the
+live codec, and `cfg.changeCodec(new TomlCodec())` switches the format for every later save.
 
 > New here? Start with [[Installation]] then [[Quick Start]].

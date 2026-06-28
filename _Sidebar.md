@@ -15,7 +15,7 @@
 **Typed Binding**
 - [Entity Binding](Entity-Binding)
 - [Annotations](Annotations)
-- [@Id Collections](Id-Collections)
+- [@KeyIndex Collections](KeyIndex-Collections)
 
 **Operations**
 - [Lifecycle, Reload & Watching](Lifecycle-and-Reload)

@@ -18,7 +18,7 @@ EveryConfig is a thin set of layers over one canonical Jackson tree.
    │  (setValue / getValue / typed getters / getOrSetValueIfAbsent)  │
    └──────────────────────────────────────────────────────────────┘
                  │                                  │
-        EntityBinder (derived, merges)        Backend / io (atomic file I/O)
+        EntityBinder (derived, merges)        BackStore / io (atomic file I/O)
 ```
 
 ## The pieces
@@ -26,11 +26,11 @@ EveryConfig is a thin set of layers over one canonical Jackson tree.
 | Layer | Package | Role |
 |---|---|---|
 | **Config** | `config`, `config.section` | The handle: the canonical `ObjectNode`, the dynamic path API, the comment API, and the file lifecycle. |
-| **Core model** | `core.tree`, `core.coerce`, `core.comment`, `core` | `Path` (dotted-path utils), `NodeCoercion` (the single Java ⇄ Jackson seam), `CommentTree` + `CommentType`, `KeyOrder`. |
-| **Codec** | `codec`, `codec.jackson` | The `Codec` SPI + `CommentFidelity` + registry + mapper profiles; the four format codecs. |
-| **I/O** | `io` | Atomic write, `.bak` rescue, reload, poll watcher, async executor. |
-| **Binding** | `binding`, `binding.schema`, `binding.merge`, `binding.introspect` | The typed view: `EntityBinder`, the schema model, smart-merge + `@Id` indexing, the Jackson annotation bridge. |
-| **Annotations** | `annotation` | `@Key`, `@Comment`, `@Section`, `@Id`, `@PostLoad` (+ `KeyTransformCase`, `CommentMode`). |
+| **Core model** | `core.tree`, `core.coerce`, `core.comment`, `core` | `DPath`/`PathOptions` (dotted-path utils — the separator is fixed at `.`, a dot inside a key is escaped `a\.b`), `NodeCoercion` (the single Java ⇄ Jackson seam), `CommentTree` + `CommentType`, `KeyOrder`. |
+| **Codec** | `codec`, `codec.jackson` | The `Codec` SPI + `CommentFidelity` + registry + mapper profiles; the four format codecs plus the no-file `InMemoryCodec`. |
+| **I/O** | `io` | `BackStore` SPI + `AtomicFileBackStore`: atomic write, `.bak` rescue, reload, poll watcher, async executor. |
+| **Binding** | `binding`, `binding.schema`, `binding.merge`, `binding.introspect` | The typed view: `EntityBinder`, the schema model, smart-merge + `@KeyIndex` indexing (`KeyIndexer`), the Jackson annotation bridge. |
+| **Annotations** | `annotation` | `@Key`, `@Comment`, `@Section`, `@KeyIndex`, `@PostLoad` (+ `KeyTransformCase`, `CommentMode`). |
 
 ## The 5 design decisions
 
@@ -56,4 +56,29 @@ These are the invariants every layer obeys.
 A `Codec` holds a single, thread-safe Jackson `ObjectMapper`, shared across every live `Config` of that
 format. There is no per-file engine, no pool, no `ThreadLocal` — a config's footprint is just its tree.
 
-→ See also [[Project Layout]] · [[The Dynamic API|Dynamic-API]] · [[Entity Binding|Entity-Binding]]
+## A Config without a file, or in another format
+
+Because the tree is canonical and the codec is just the text⇄tree⇄entity seam, a `Config` need not be
+backed by a file at all, and its format can be swapped at runtime.
+
+- **`Config.inMemory()`** binds an `InMemoryCodec`: the full typed/POJO API works (setValue-merge,
+  `getValue(path, type)`, `@Key`/`@Section`/`@Comment`, enum-by-name, `java.time`, `Optional`) but there is
+  no text format, so `save()` throws. (A bare `new Config()` has no codec at all and accepts only native
+  scalar/`Map`/list/`JsonNode` values.)
+- **`save(Codec)`** persists the current tree once through a *different* codec, leaving the live codec
+  untouched — e.g. open a `.yml` and dump a JSON snapshot.
+- **`changeCodec(Codec)`** switches the format every later `save()` uses, rebinding the POJO coercion to the
+  new mapper.
+
+```java
+Config cfg = Config.open("server.yml");           // YAML on disk
+cfg.save(new JsonCodec());                          // one-shot JSON snapshot, codec still YAML
+cfg.changeCodec(new TomlCodec());                   // every future save() now emits TOML
+```
+
+> **Dot-in-key.** The path separator is fixed at `.`; a key that itself contains a dot is escaped:
+> `cfg.getInt("rates.usd\\.brl")` reads the single key `"usd.brl"` under `"rates"`. `\\` is a literal
+> backslash, and the escaping is a no-op for an ordinary dotted path.
+
+→ See also [[Project Layout]] · [[The Dynamic API|Dynamic-API]] · [[Entity Binding|Entity-Binding]] ·
+[[@KeyIndex Collections|KeyIndex-Collections]]

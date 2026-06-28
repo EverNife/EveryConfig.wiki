@@ -66,6 +66,84 @@ Any numeric getter — they tolerate a number stored as a string: `getLong("1700
 That's the trichotomy: an explicit `null` is *present* (`contains` is true) but a typed getter flattens it to
 the default. Use `getValue`/`getNode` to tell a real value from null. See [[The Dynamic API|Dynamic-API]].
 
+## `getString` on a section gave me the default instead of the JSON
+
+By design. `getString` on an **object** node returns the default (an object is not a string in any useful
+sense — same rule as the numeric getters returning their default on a type mismatch). An **array** still
+joins its elements with newlines (handy for a `lines:` block), and a scalar reads as its canonical text.
+
+```java
+cfg.getString("database");                 // database is a section -> null (or your default)
+cfg.getString("messages.kick");            // an array -> "line 1\nline 2"
+cfg.getString("server.host", "0.0.0.0");   // a scalar -> "127.0.0.1"
+```
+
+## Does `getUUID` throw on a malformed value?
+
+No — both overloads are tolerant, like the numeric getters. A malformed or absent value yields `null`
+(`getUUID(path)`) or your default (`getUUID(path, def)`); neither ever throws.
+
+```java
+UUID owner = cfg.getUUID("world.owner");                 // absent/garbage -> null
+UUID owner = cfg.getUUID("world.owner", CONSOLE_UUID);   // ...or your fallback
+```
+
+## I have a config key with a dot in its name
+
+The path separator is fixed at `.`, but you can escape a dot that belongs to the key itself with a
+backslash — `a\.b` addresses the single key `"a.b"`. `\\` is a literal backslash, and the escaping is a
+no-op for an ordinary path.
+
+```java
+// the tree has  rates: { "usd.brl": 5.12 }
+double r = cfg.getDouble("rates.usd\\.brl");   // reads the single key "usd.brl" under "rates"
+```
+
+> There is **no swappable separator** — `PathOptions` only exposes `'.'`. Escaping is the mechanism for a
+> dotted key.
+
+## I called `migrateKey` and want to know if it actually moved anything
+
+`migrateKey(old, new)` is safe to run unconditionally on every startup, and it **returns a
+`MigrationResult`** so a typo or a benign re-run is observable:
+
+| Result | Meaning |
+|---|---|
+| `MOVED` | the source was moved to the destination (if the destination already held a value, the **source overwrites it**) |
+| `SAME_PATH` | `old` and `new` are the same path — nothing to do |
+| `INVALID_ROOT` | either side is the root, which cannot be migrated |
+| `ALREADY_MIGRATED` | source gone, destination present — the migration ran on an earlier startup (benign) |
+| `SOURCE_ABSENT` | neither side exists — nothing migrated, often a typo in `old` (worth logging) |
+
+```java
+if (cfg.migrateKey("mysql.host", "database.host") == MigrationResult.SOURCE_ABSENT) {
+    log.warn("nothing at mysql.host to migrate — check the path");
+}
+```
+
+## Can I use the typed/POJO API without a file?
+
+Yes — `Config.inMemory()` gives the full typed/POJO API (setValue-merge, `getValue(path, type)`,
+`@Key`/`@Section`/`@Comment`, enum-by-name, `java.time`, `Optional`) with no file behind it, so `save()`
+throws. (A bare `new Config()` has no codec at all and accepts only native scalar/`Map`/list/`JsonNode`
+values.) To persist, `open` a real file instead. See [[The Dynamic API|Dynamic-API]].
+
+## How do I write a config out in a different format?
+
+Two hooks, both on a `Config` opened over a file:
+
+- **`save(Codec)`** — a one-shot persist through another codec; the codec the `Config` keeps is unchanged.
+- **`changeCodec(Codec)`** — switch the format every later `save()` uses.
+
+```java
+Config cfg = Config.open("server.yml");   // YAML on disk
+cfg.save(new JsonCodec());                  // one-shot JSON snapshot; live codec stays YAML
+cfg.changeCodec(new TomlCodec());           // every future save() now emits TOML
+```
+
+> The file extension is not rewritten, so emitting a format the name does not imply is your call — a later
+> extension-inferred `Config.open` would pick the wrong codec.
+
 ## Exotic YAML comments got mangled
 
 The YAML comment parser is line-based and covers common block-style YAML. A `#` inside a `|`/`>` block scalar,

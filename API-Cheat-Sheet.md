@@ -7,7 +7,7 @@ A one-page reference. See the linked pages for detail.
 ```java
 Config cfg = Config.open(path, codec);   // ABSENT / EMPTY / PARSE_FAILED_BACKED_UP / OK
 Config cfg = Config.open("settings.yml");             // codec from the extension (String|File|Path)
-Config cfg = Config.open(path, codec, Backend.Durability.FSYNC);  // OS_CACHE (default) | FSYNC
+Config cfg = Config.open(path, codec, BackStore.Durability.FSYNC);  // OS_CACHE (default) | FSYNC
 cfg.save();  cfg.saveIfDirty();  cfg.saveAsync();
 cfg.reload();                            // OK / ABSENT / PARSE_FAILED_KEPT
 cfg.onReload(runnable).withAutoReload(Duration.ofSeconds(2));  cfg.stopAutoReload();
@@ -18,6 +18,22 @@ cfg.lastLoadStatus();  cfg.isDivergedFromDisk();  cfg.getLastModified();  cfg.ha
 
 > `open(String|File|Path)` derives the codec from the file-name extension and throws `CodecException`
 > on a missing/unknown one — it never guesses. Pass a codec to override.
+
+## In-memory & cross-format
+
+```java
+Config mem = Config.inMemory();          // full typed/POJO API, no file; save() throws
+Config raw = new Config();               // no codec at all — native values only (scalar/Map/list/JsonNode)
+
+Config cfg = Config.open("server.yml");
+cfg.save(new JsonCodec());               // one-shot persist as JSON; live codec stays YAML
+cfg.changeCodec(new TomlCodec());        // switch the format for every subsequent save()
+```
+
+> `inMemory()` binds `InMemoryCodec`, so `setValue(path, pojo)`, `getValue(path, type)` and the
+> annotations all work — but there is no text format, so `save()` throws. `save(Codec)` writes the
+> tree once in another format to the same file without touching the file name (a later
+> extension-inferred `open` would pick the name's codec, not the one you saved with).
 
 ## Set / remove — [[The Dynamic API|Dynamic-API]]
 
@@ -35,6 +51,10 @@ getValue(path)        // unwrapped scalar / node
 getNode(path)         // raw JsonNode or null
 ```
 
+> `getString` on an object node returns the default (never the raw JSON); on an array it joins the
+> elements with newlines. `getUUID(path)` and `getUUID(path, def)` are both tolerant — a malformed or
+> absent value yields `null`/the default, never throws (like the numeric getters).
+
 ## Keys / sections
 
 ```java
@@ -44,6 +64,14 @@ cfg.getConfigSection(path);          // always a view; use cfg.contains(path) fo
 cfg.getRoot();                       // live ObjectNode escape hatch
 ```
 
+> The path separator is fixed at `.`. A key that itself contains a dot is escaped with a backslash, so
+> `rates.usd\.brl` addresses the single key `"usd.brl"` under `rates`; `\\` is a literal backslash. The
+> escape is a no-op for ordinary keys.
+>
+> ```java
+> cfg.getDouble("rates.usd\\.brl");    // reads the key "usd.brl" under "rates" (Java string: \\ → \)
+> ```
+
 ## Defaults & comments — [[Default Values & Comments|Default-Values-and-Comments]]
 
 ```java
@@ -52,8 +80,15 @@ cfg.getOrSetValueIfAbsent(path, def, comment);   // seeds comment if absent
 cfg.setComment(path, text);                     // authoritative (CommentType.BLOCK default)
 cfg.setDefaultComment(path, text);              // set-if-absent
 cfg.getComment(path);  cfg.getComment(path, CommentType.SIDE);
-cfg.migrateKey(oldPath, newPath);               // moves data + the key's whole comment subtree
+cfg.setValueIfAbsent(path, value);  cfg.setValueIfAbsent(path, value, comment);  // void seed
+MigrationResult r = cfg.migrateKey(oldPath, newPath);  // moves data + the key's whole comment subtree
+// r: MOVED | SAME_PATH | INVALID_ROOT | ALREADY_MIGRATED | SOURCE_ABSENT   (r.moved() for the only mutating case)
 ```
+
+> `migrateKey` is safe to run unconditionally on every startup: the returned `MigrationResult` tells a
+> real move (`MOVED`) from a benign re-run (`ALREADY_MIGRATED`, source already moved) and from a likely
+> typo (`SOURCE_ABSENT`, neither side exists). When both paths exist the source overwrites the target
+> (`MOVED`).
 
 ## Binding — [[Entity Binding|Entity-Binding]]
 
@@ -77,19 +112,19 @@ BindOptions.defaults()
 > `COMMENT_OUT` keeps the obsolete key but stamps a deprecation block comment — LOSSLESS codecs only
 > (degrades to `PRESERVE` on a NONE/LOSSY codec).
 
-## `@Id` collections — [[@Id Collections|Id-Collections]]
+## `@KeyIndex` collections — [[@KeyIndex Collections|KeyIndex-Collections]]
 
 ```java
-cfg.writeIdCollection(path, collection, codec);
-List<T> back = cfg.readIdCollection(path, Type.class, codec);
-BindResult<List<T>> r = cfg.readIdCollectionResult(path, Type.class, codec);  // issues with the list
-cfg.lastIdCollectionIssues();
+cfg.writeKeyIndexCollection(path, collection, codec);
+List<T> back = cfg.readKeyIndexCollection(path, Type.class, codec);
+BindResult<List<T>> r = cfg.readKeyIndexCollectionResult(path, Type.class, codec);  // issues with the list
+cfg.lastKeyIndexCollectionIssues();
 ```
 
 ## Annotations — [[Annotations]]
 
 ```
-@Key(value, transformCase)   @Comment(value, mode)   @Section("a.b")   @Id   @PostLoad
+@Key(value, transformCase)   @Comment(value, mode)   @Section("a.b")   @KeyIndex   @PostLoad
 KeyTransformCase.{NONE, KEBAB_CASE, SNAKE_CASE, CAMEL_CASE, UPPER_CAMEL_CASE}
 CommentMode.{OVERRIDE, SET_IF_ABSENT}
 

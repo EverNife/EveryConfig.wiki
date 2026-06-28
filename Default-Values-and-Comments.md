@@ -20,8 +20,13 @@ List<String> tags = cfg.getOrSetValueIfAbsent("tags", Arrays.asList("a", "b")); 
 ```java
 boolean seeded = cfg.isNewDefaultValueToSave();   // did any default get written this run?
 cfg.clearNewDefaultValueToSave();
-cfg.setValueIfAbsent("a.b", 5);                    // thin wrapper over getOrSetValueIfAbsent
+cfg.setValueIfAbsent("server.motd", "Welcome!");  // thin wrapper over getOrSetValueIfAbsent
 ```
+
+> **A key that contains a dot is escaped with a backslash.** The path separator is always `.`, so to address
+> a single key whose name has a dot, escape it as `a\.b`. `cfg.getInt("rates.usd\\.brl")` reads the one key
+> `"usd.brl"` under `rates` (not `rates → usd → brl`); `\\` is a literal backslash. The escape is a no-op for
+> an ordinary key, so plain dotted paths are unaffected. There is no swappable separator.
 
 ## Comments — two write modes
 
@@ -78,8 +83,23 @@ key's own block/side comment and its blank-lines-before, and marks the destinati
 won't overwrite the migrated comment.
 
 ```java
-cfg.migrateKey("oldName", "newName");
+import br.com.finalcraft.everyconfig.config.MigrationResult;
+
+// rename the old top-level "mysql" section to "database" — safe to run on every startup
+MigrationResult r = cfg.migrateKey("mysql", "database");
+if (r == MigrationResult.SOURCE_ABSENT) log.warn("nothing to migrate — typo in the source path?");
 ```
+
+`migrateKey` returns a `MigrationResult` so a re-run or a typo is observable (the tree looks the same whether
+the source was already moved or never existed):
+
+| Result | Meaning |
+|---|---|
+| `MOVED` | the source moved to the destination (`r.moved()` is true). If the destination already held data, the source overwrote it. |
+| `SAME_PATH` | `oldPath` equals `newPath` — nothing to do. |
+| `INVALID_ROOT` | either path is the root, which cannot be migrated. |
+| `ALREADY_MIGRATED` | the source is gone but the destination exists — a benign re-run from an earlier startup. |
+| `SOURCE_ABSENT` | neither side exists — nothing was migrated, often a typo in `oldPath`. |
 
 > It moves the **whole comment subtree** — the key's own comment **and** those of every descendant path — so a
 > nested section keeps all of its documentation across the rename.

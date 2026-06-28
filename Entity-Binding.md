@@ -34,9 +34,15 @@ was opened without one, e.g. `new Config()`); pass a codec explicitly to overrid
 PoolConfig pool = cfg.getValue("database.pool", PoolConfig.class, codec);
 ```
 
+> **Binding needs a codec — even with no file.** The codec supplies the mapper that drives the
+> POJO ⇄ tree conversion. `Config.open(...)` carries one; a bare `new Config()` does not (and accepts only
+> native values). For a file-less config that still wants the full typed/POJO API, use `Config.inMemory()` —
+> it binds an in-memory codec, so `getValue(path, type)`, a POJO `setValue`, `@Key`/`@Section`/`@Comment`,
+> enums-by-name and `java.time` all work; only `save()` throws (there is no file). See [[The Dynamic API|Dynamic-API]].
+
 ## Value + issues together: `BindResult`
 
-`loadAs`/`readIdCollection` discard the issues collected for the call. The `*Result` variants return a
+`loadAs`/`readKeyIndexCollection` discard the issues collected for the call. The `*Result` variants return a
 `BindResult<T>` — the value and the issue list (an unmodifiable snapshot) **travel together**, so a later
 bind can't overwrite them out from under you:
 
@@ -47,11 +53,11 @@ BindResult<DbConfig> r = cfg.loadAsResult(DbConfig.class, codec);
 DbConfig db = r.value();
 if (r.hasIssues()) log.warn("{} bind issue(s): {}", r.issues().size(), r.issues());
 
-BindResult<List<Server>> servers = cfg.readIdCollectionResult("servers", Server.class, codec);
+BindResult<List<Server>> servers = cfg.readKeyIndexCollectionResult("servers", Server.class, codec);
 ```
 
 The same `BindResult` comes off an `EntityBinder` via `binder.readResult("")`. The old stateful getters
-(`EntityBinder.lastLoadIssues()`, `Config.lastIdCollectionIssues()`) still work unchanged.
+(`EntityBinder.lastLoadIssues()`, `Config.lastKeyIndexCollectionIssues()`) still work unchanged.
 
 ## Write: a POJO `setValue` (merge)
 
@@ -81,20 +87,14 @@ cfg.contains("legacy.extra");   // still true — unknown keys survive the merge
 import br.com.finalcraft.everyconfig.binding.BindOptions;
 
 // LENIENT (default): a bad value is recorded as a LoadIssue and the field keeps its real default
-EntityBinder<Cfg> b = cfg.bind(Cfg.class, codec);
-        Cfg c = b.read("");
-b.
-
-        lastLoadIssues();   // e.g. ['port' = 'NaN' (expected int): ...]
+EntityBinder<DbConfig> b = cfg.bind(DbConfig.class, codec);
+DbConfig db = b.read("");
+b.lastLoadIssues();   // e.g. ['port' = 'NaN' (expected int): ...]
 
 // STRICT: the first mismatch throws BindException
-cfg.
-
-        bind(Cfg .class, codec, BindOptions.defaults().
-
-        withCoercion(BindOptions.Coercion.STRICT)).
-
-        bind();
+cfg.bind(DbConfig.class, codec, BindOptions.defaults()
+                .withCoercion(BindOptions.Coercion.STRICT))
+   .read("");
 ```
 
 A `LoadIssue` carries the `key`, the `rawValue`, the `targetType` and a `message`. A `@PostLoad` method may
@@ -152,4 +152,4 @@ class Holder {
 > `ObsoletePolicy.REMOVE`: the `@JsonTypeInfo` discriminator is treated as a declared key, not an obsolete
 > one, so it is never stripped.
 
-→ See also [[Annotations]] · [[@Id Collections|Id-Collections]]
+→ See also [[Annotations]] · [[@KeyIndex Collections|KeyIndex-Collections]]
