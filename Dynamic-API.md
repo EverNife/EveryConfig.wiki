@@ -13,7 +13,6 @@ cfg.setValue("", someObjectNode);   // replaces the whole root (must be an objec
 cfg.setValue("note", "hi", "a comment");   // value + comment in one call
 
 boolean removed = cfg.removeValue("a.b");  // returns true if it existed; drops the subtree's comments
-cfg.clear("a.b");                          // alias for removeValue
 
 cfg.migrateKey("old.path", "new.path");    // move data + its full comment subtree to a new path
 ```
@@ -36,7 +35,8 @@ cfg.getLong("ts");              cfg.getLong("ts", 0L);
 cfg.getDouble("ratio");         cfg.getDouble("ratio", 1.0);
 cfg.getBoolean("pvp");          cfg.getBoolean("pvp", true);
 cfg.getStringList("tags");      cfg.getStringList("tags", defaultList);
-cfg.getList("items");           cfg.getList("items", defaultList);
+cfg.getList("items", Integer.class);  // typed; empty (never null) when absent / not a list
+cfg.getValue("db", Db.class);   // a subtree bound to a type (POJO or scalar)
 cfg.getUUID("id");              cfg.getUUID("id", fallbackUuid);
 ```
 
@@ -76,7 +76,7 @@ cfg.getKeys();                       // direct child keys of the root
 cfg.getKeys("server");               // direct child keys of "server"
 cfg.getKeys("", true);              // DEEP — dotted descendant paths
 
-cfg.getConfigurationSection("a");    // a view, or null if absent / not an object
+cfg.getConfigSection("a");           // always a view; use cfg.contains("a") for existence
 cfg.getConfigSection("a");           // ALWAYS a (possibly empty) view
 ```
 
@@ -92,15 +92,15 @@ db.getSectionKey();                  // "database"
 
 ## Path-scoped typed read
 
-`getLoadable(path, type)` binds the subtree at a dotted path to a fresh POJO — the path-scoped form of
+`getValue(path, type)` binds the subtree at a dotted path to a fresh POJO — the path-scoped form of
 `loadAs`. The 2-arg form uses the codec the config was opened with; pass a `Codec` to override it.
 
 ```java
-DbConfig db = cfg.getLoadable("database", DbConfig.class);  // bind the "database" subtree
-DbConfig db = cfg.getLoadable("database", DbConfig.class, yamlCodec);
+DbConfig db = cfg.getValue("database", DbConfig.class);  // bind the "database" subtree
+DbConfig db = cfg.getValue("database", DbConfig.class, yamlCodec);
 
-cfg.getLoadable("missing", DbConfig.class);  // absent path → the type's defaults
-cfg.getLoadable("", Root.class);             // root path ("" or null) → the whole tree
+cfg.getValue("missing", DbConfig.class);  // absent path → the type's defaults
+cfg.getValue("", Root.class);             // root path ("" or null) → the whole tree
 ```
 
 > The 2-arg form throws `IllegalStateException` if the config was built without a codec (`new Config()`).

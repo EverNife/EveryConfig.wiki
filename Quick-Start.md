@@ -37,12 +37,12 @@ int port    = cfg.getInt("server.port", 25565);   // 2nd arg is the default if a
 
 ## 3. Seed defaults that document themselves
 
-`getOrSetDefaultValue` writes the default (and a comment) **only if the path is absent**, so it is safe to call
+`getOrSetValueIfAbsent` writes the default (and a comment) **only if the path is absent**, so it is safe to call
 on every startup:
 
 ```java
-int maxPlayers = cfg.getOrSetDefaultValue("server.max-players", 20, "hard player cap");
-boolean pvp    = cfg.getOrSetDefaultValue("server.pvp", true, "allow player-vs-player");
+int maxPlayers = cfg.getOrSetValueIfAbsent("server.max-players", 20, "hard player cap");
+boolean pvp    = cfg.getOrSetValueIfAbsent("server.pvp", true, "allow player-vs-player");
 ```
 
 ## 4. Save
@@ -73,23 +73,23 @@ class ServerConfig {
     @Key(transformCase = KeyTransformCase.KEBAB_CASE)
     public int maxPlayers = 20;     // <-> key "max-players"
 
-    @PostInject
+    @PostLoad
     void validate() {
         if (port < 1 || port > 65535) throw new IllegalStateException("bad port");
     }
 }
 
-ServerConfig sc = cfg.loadAs(ServerConfig.class, new YamlCodec());   // bind + run @PostInject
+ServerConfig sc = cfg.loadAs(ServerConfig.class, new YamlCodec());   // bind + run @PostLoad
 sc.maxPlayers = 50;
-cfg.mergeFrom(sc, new YamlCodec());   // merge back into the tree (unknown keys survive)
+cfg.setValue("", sc);                 // a POJO setValue merges back into the tree (unknown keys survive)
 cfg.save();
 ```
 
-When the config was opened via `Config.open(...)`, `getLoadable` binds a subtree without restating the codec —
+When the config was opened via `Config.open(...)`, `getValue` binds a subtree without restating the codec —
 the 2-arg form reuses the one the config carries:
 
 ```java
-ServerConfig sc = cfg.getLoadable("server", ServerConfig.class);   // path-scoped loadAs
+ServerConfig sc = cfg.getValue("server", ServerConfig.class);   // path-scoped loadAs
 // "" or null -> the whole tree; an absent path -> the type's defaults
 ```
 

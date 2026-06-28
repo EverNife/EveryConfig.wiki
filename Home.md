@@ -20,7 +20,7 @@ replacing it.
 | Seed defaults + document them | [Default Values & Comments](Default-Values-and-Comments) |
 | Pick a format (YAML/JSON/TOML/JSONC) | [Codecs & Formats](Codecs-and-Formats) |
 | Map config to typed objects | [Entity Binding](Entity-Binding) |
-| Use `@Key` / `@Comment` / `@Section` / `@Id` / `@PostInject` | [Annotations](Annotations) |
+| Use `@Key` / `@Comment` / `@Section` / `@Id` / `@PostLoad` | [Annotations](Annotations) |
 | Store a keyed collection | [@Id Collections](Id-Collections) |
 | Save / reload / watch a file | [Lifecycle, Reload & Watching](Lifecycle-and-Reload) |
 | How it fits together | [Architecture Overview](Architecture-Overview) |
@@ -33,7 +33,7 @@ replacing it.
 Config cfg = Config.open(Paths.get("server.yml"), new YamlCodec());
 
 cfg.setValue("server.host", "localhost");
-int port = cfg.getOrSetDefaultValue("server.port", 25565, "the listen port"); // seeds value + comment if absent
+int port = cfg.getOrSetValueIfAbsent("server.port", 25565, "the listen port"); // seeds value + comment if absent
 
 cfg.save(); // atomic write; comments + key order preserved
 ```

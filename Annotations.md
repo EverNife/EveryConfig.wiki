@@ -94,7 +94,7 @@ class Account {
 Exactly one `@Id` per class; valid types are `String`, the boxed/primitive numerics, `boolean`, and `UUID`. See
 [[@Id Collections|Id-Collections]].
 
-## `@PostInject` — run after binding
+## `@PostLoad` — run after binding
 
 A method (no args, or a single `List<LoadIssue>`) invoked once after a bind completes. Use it to validate or
 derive state.
@@ -103,19 +103,19 @@ derive state.
 class Cfg {
     public int port = 25565;
 
-    @PostInject
+    @PostLoad
     void validate() {
         if (port < 1 || port > 65535) throw new IllegalStateException("bad port");
     }
 
-    @PostInject
+    @PostLoad
     void check(List<LoadIssue> issues) {   // receives the lenient-bind issues
         if (!issues.isEmpty()) log.warn("config had {} issues", issues.size());
     }
 }
 ```
 
-- Inherited `@PostInject` methods (super + sub) all run, de-duplicated by method name.
+- Inherited `@PostLoad` methods (super + sub) all run, de-duplicated by method name.
 - An exception thrown inside is wrapped in a `BindException` (a `BindException` thrown inside propagates as-is).
 
 → See also [[Entity Binding|Entity-Binding]] · [[@Id Collections|Id-Collections]]

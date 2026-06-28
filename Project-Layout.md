@@ -20,12 +20,12 @@ EveryConfig/
     │   ├── codec/                       # Codec SPI, CommentFidelity, CommentAware, ObjectMapperAware,
     │   │   │                            #   CodecRegistry, CodecException, ECMapperProfiles
     │   │   └── jackson/                 # JsonCodec, YamlCodec, TomlCodec, JsoncCodec
-    │   ├── io/                          # Backend, AtomicFileBackend, FilePollWatcher, ConfigExecutor
+    │   ├── io/                          # Backend, AtomicFileBackStore, FilePollWatcher, ConfigExecutor
     │   ├── binding/                     # EntityBinder, BindOptions, BindException, LoadIssue, LoadIssueAware
     │   │   ├── schema/                  # Schema, SchemaCache, ClosedSchema, BindingNames
-    │   │   ├── merge/                   # SmartMerge, IdIndexer, PostInjectInvoker
+    │   │   ├── merge/                   # SmartMerge, IdIndexer, LifecycleInvoker
     │   │   └── introspect/              # EveryConfigAnnotationIntrospector, EveryConfigModule, EnumNameSerializer
-    │   └── annotation/                  # @Key, @Comment, @Section, @Id, @PostInject, KeyTransformCase, CommentMode
+    │   └── annotation/                  # @Key, @Comment, @Section, @Id, @PostLoad, KeyTransformCase, CommentMode
     └── test/java/br/com/finalcraft/everyconfig/
         ├── config/
         │   ├── data/                    # shared DTOs for the contract suite (Dtos)

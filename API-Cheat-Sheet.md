@@ -24,7 +24,7 @@ cfg.lastLoadStatus();  cfg.isDivergedFromDisk();  cfg.getLastModified();  cfg.ha
 ```java
 cfg.setValue(path, value);               // null value deletes; auto-vivifies objects
 cfg.setValue(path, value, comment);
-cfg.removeValue(path);  cfg.clear(path); // boolean
+cfg.removeValue(path);               // boolean
 ```
 
 ## Typed getters
@@ -40,16 +40,15 @@ getNode(path)         // raw JsonNode or null
 ```java
 cfg.contains(path);
 cfg.getKeys();  cfg.getKeys(path);  cfg.getKeys(path, true /*deep*/);
-cfg.getConfigSection(path);          // always a view
-cfg.getConfigurationSection(path);   // null if absent / not an object
+cfg.getConfigSection(path);          // always a view; use cfg.contains(path) for existence
 cfg.getRoot();                       // live ObjectNode escape hatch
 ```
 
 ## Defaults & comments — [[Default Values & Comments|Default-Values-and-Comments]]
 
 ```java
-cfg.getOrSetDefaultValue(path, def);
-cfg.getOrSetDefaultValue(path, def, comment);   // seeds comment if absent
+cfg.getOrSetValueIfAbsent(path, def);
+cfg.getOrSetValueIfAbsent(path, def, comment);   // seeds comment if absent
 cfg.setComment(path, text);                     // authoritative (CommentType.BLOCK default)
 cfg.setDefaultComment(path, text);              // set-if-absent
 cfg.getComment(path);  cfg.getComment(path, CommentType.SIDE);
@@ -59,13 +58,13 @@ cfg.migrateKey(oldPath, newPath);               // moves data + the key's whole 
 ## Binding — [[Entity Binding|Entity-Binding]]
 
 ```java
-T pojo = cfg.loadAs(Type.class, codec);                 // bind whole tree + @PostInject
-T sub  = cfg.getLoadable("a.b", Type.class);            // bind a subtree (codec from open())
-T sub  = cfg.getLoadable("a.b", Type.class, codec);    // ... or an explicit codec
-EntityBinder<T> b = cfg.bind(Type.class, codec, opts);  // b.bind(); b.lastLoadIssues();
-cfg.mergeFrom(pojo, codec);                             // merge into the tree
+T pojo = cfg.loadAs(Type.class, codec);                 // bind whole tree + @PostLoad
+T sub  = cfg.getValue("a.b", Type.class);            // bind a subtree (codec from open())
+T sub  = cfg.getValue("a.b", Type.class, codec);    // ... or an explicit codec
+EntityBinder<T> b = cfg.bind(Type.class[, codec][, opts]); // b.read(""); b.write("", pojo); b.lastLoadIssues();
+cfg.setValue(path, pojo);                               // a POJO setValue MERGES into the tree
 
-BindResult<T> r = cfg.loadAsResult(Type.class, codec);  // also: b.bindResult()
+BindResult<T> r = cfg.loadAsResult(Type.class, codec);  // also: b.readResult("")
 r.value();  r.issues();  r.hasIssues();                 // issues travel with the value
 
 BindOptions.defaults()
@@ -73,7 +72,7 @@ BindOptions.defaults()
     .withObsoletePolicy(BindOptions.ObsoletePolicy.COMMENT_OUT);  // PRESERVE (default) | REMOVE | COMMENT_OUT
 ```
 
-> `getLoadable`'s 2-arg form needs a codec from `open()` (else `IllegalStateException`); an absent path
+> `getValue`'s 2-arg form needs a codec from `open()` (else `IllegalStateException`); an absent path
 > binds the type's defaults, a root path (`""`/`null`) binds the whole tree.
 > `COMMENT_OUT` keeps the obsolete key but stamps a deprecation block comment — LOSSLESS codecs only
 > (degrades to `PRESERVE` on a NONE/LOSSY codec).
@@ -90,7 +89,7 @@ cfg.lastIdCollectionIssues();
 ## Annotations — [[Annotations]]
 
 ```
-@Key(value, transformCase)   @Comment(value, mode)   @Section("a.b")   @Id   @PostInject
+@Key(value, transformCase)   @Comment(value, mode)   @Section("a.b")   @Id   @PostLoad
 KeyTransformCase.{NONE, KEBAB_CASE, SNAKE_CASE, CAMEL_CASE, UPPER_CAMEL_CASE}
 CommentMode.{OVERRIDE, SET_IF_ABSENT}
 

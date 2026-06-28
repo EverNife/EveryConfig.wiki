@@ -15,7 +15,7 @@ EveryConfig is a thin set of layers over one canonical Jackson tree.
                  ▼   │                              │
    ┌──────────────────────────────────────────────────────────────┐
    │  Config — the canonical ObjectNode + dynamic path API          │
-   │  (setValue / getValue / typed getters / getOrSetDefaultValue)  │
+   │  (setValue / getValue / typed getters / getOrSetValueIfAbsent)  │
    └──────────────────────────────────────────────────────────────┘
                  │                                  │
         EntityBinder (derived, merges)        Backend / io (atomic file I/O)
@@ -30,7 +30,7 @@ EveryConfig is a thin set of layers over one canonical Jackson tree.
 | **Codec** | `codec`, `codec.jackson` | The `Codec` SPI + `CommentFidelity` + registry + mapper profiles; the four format codecs. |
 | **I/O** | `io` | Atomic write, `.bak` rescue, reload, poll watcher, async executor. |
 | **Binding** | `binding`, `binding.schema`, `binding.merge`, `binding.introspect` | The typed view: `EntityBinder`, the schema model, smart-merge + `@Id` indexing, the Jackson annotation bridge. |
-| **Annotations** | `annotation` | `@Key`, `@Comment`, `@Section`, `@Id`, `@PostInject` (+ `KeyTransformCase`, `CommentMode`). |
+| **Annotations** | `annotation` | `@Key`, `@Comment`, `@Section`, `@Id`, `@PostLoad` (+ `KeyTransformCase`, `CommentMode`). |
 
 ## The 5 design decisions
 
@@ -39,7 +39,7 @@ These are the invariants every layer obeys.
 1. **The tree is canonical.** The dynamic API operates on the `ObjectNode`. Typed binding is a *derived view*;
    on conflict the **tree wins** (unknown file keys survive, `FAIL_ON_UNKNOWN_PROPERTIES` is off), and a
    binding save **merges** into the tree, never replaces it.
-2. **Comments = seed / override.** `@Comment` and `getOrSetDefaultValue(path, def, comment)` write comments in
+2. **Comments = seed / override.** `@Comment` and `getOrSetValueIfAbsent(path, def, comment)` write comments in
    two explicit modes — rewrite-every-save (`OVERRIDE`) or write-once (`SET_IF_ABSENT`). See
    [[Default Values & Comments|Default-Values-and-Comments]].
 3. **Comment fidelity is a codec capability.** Each codec declares `LOSSLESS` / `LOSSY` / `NONE`. JSON is

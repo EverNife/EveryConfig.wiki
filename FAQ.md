@@ -30,7 +30,7 @@ It won't — lenient bind (the default) keeps the field's **real default**: the 
 working copy of the tree and the bind is retried. Check `binder.lastLoadIssues()` to see what was skipped, or
 use `STRICT` to fail fast. See [[Entity Binding|Entity-Binding]].
 
-## A key the user added by hand disappeared after `mergeFrom`
+## A key the user added by hand disappeared after a binding write
 
 It shouldn't — a binding save **merges**: the tree wins and unknown keys survive. If you explicitly set
 `ObsoletePolicy.REMOVE`, that strips keys the schema no longer declares — that's opt-in and destructive. The

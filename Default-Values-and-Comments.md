@@ -2,14 +2,14 @@
 
 ## Self-seeding defaults
 
-`getOrSetDefaultValue` is the startup-safe way to introduce a setting: it writes the default **only when the
+`getOrSetValueIfAbsent` is the startup-safe way to introduce a setting: it writes the default **only when the
 path is absent**, and returns the existing value otherwise.
 
 ```java
-int port = cfg.getOrSetDefaultValue("server.port", 25565);              // value only
-int max  = cfg.getOrSetDefaultValue("server.max-players", 20, "cap");   // value + comment
+int port = cfg.getOrSetValueIfAbsent("server.port", 25565);              // value only
+int max  = cfg.getOrSetValueIfAbsent("server.max-players", 20, "cap");   // value + comment
 
-List<String> tags = cfg.getOrSetDefaultValue("tags", Arrays.asList("a", "b")); // list overload
+List<String> tags = cfg.getOrSetValueIfAbsent("tags", Arrays.asList("a", "b")); // list overload
 ```
 
 - When the path is **absent**, the default is written, the dirty flag and `newDefaultValueToSave` are set, and
@@ -20,7 +20,7 @@ List<String> tags = cfg.getOrSetDefaultValue("tags", Arrays.asList("a", "b")); /
 ```java
 boolean seeded = cfg.isNewDefaultValueToSave();   // did any default get written this run?
 cfg.clearNewDefaultValueToSave();
-cfg.setDefaultValue("a.b", 5);                    // thin wrapper over getOrSetDefaultValue
+cfg.setValueIfAbsent("a.b", 5);                    // thin wrapper over getOrSetValueIfAbsent
 ```
 
 ## Comments — two write modes
@@ -37,7 +37,7 @@ String c = cfg.getComment("server.port");                  // BLOCK comment by d
 cfg.getComment("server.port", CommentType.SIDE);           // the side comment
 ```
 
-`getOrSetDefaultValue(path, def, comment)` uses the **set-if-absent** rule for the comment.
+`getOrSetValueIfAbsent(path, def, comment)` uses the **set-if-absent** rule for the comment.
 
 A **scalar list** can carry a per-element block comment, addressed by the dotted index — `setComment("tags.0",
 …)` comments the first element, `"tags.2"` the third:

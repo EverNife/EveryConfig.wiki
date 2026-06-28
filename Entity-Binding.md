@@ -6,32 +6,32 @@ merge a POJO back into the tree when you want to write — but the tree stays th
 ## Read: `loadAs` / `bind`
 
 ```java
-DbConfig db = cfg.loadAs(DbConfig.class, codec);   // bind the whole tree + run @PostInject
+DbConfig db = cfg.loadAs(DbConfig.class, codec);   // bind the whole tree + run @PostLoad
 ```
 
-`loadAs` binds the whole tree to a fresh instance and runs [[@PostInject|Annotations]]. For control over
+`loadAs` binds the whole tree to a fresh instance and runs [[@PostLoad|Annotations]]. For control over
 options, get an `EntityBinder`:
 
 ```java
 EntityBinder<DbConfig> binder = cfg.bind(DbConfig.class, codec, options);
-DbConfig db = binder.bind();
+DbConfig db = binder.read("");
 List<LoadIssue> issues = binder.lastLoadIssues();
 ```
 
-## Read a subtree: `getLoadable`
+## Read a subtree: `getValue`
 
-`getLoadable(path, type)` is the **path-scoped `loadAs`** — it binds the subtree at a dotted path to a
+`getValue(path, type)` is the **path-scoped `loadAs`** — it binds the subtree at a dotted path to a
 fresh POJO. An absent path binds the type's defaults; a root path (`""` or `null`) binds the whole tree.
 
 ```java
-PoolConfig pool = cfg.getLoadable("database.pool", PoolConfig.class);   // bind just database.pool
+PoolConfig pool = cfg.getValue("database.pool", PoolConfig.class);   // bind just database.pool
 ```
 
 The 2-arg form uses the codec the config was opened with (it throws `IllegalStateException` if the config
 was opened without one, e.g. `new Config()`); pass a codec explicitly to override:
 
 ```java
-PoolConfig pool = cfg.getLoadable("database.pool", PoolConfig.class, codec);
+PoolConfig pool = cfg.getValue("database.pool", PoolConfig.class, codec);
 ```
 
 ## Value + issues together: `BindResult`
@@ -50,14 +50,14 @@ if (r.hasIssues()) log.warn("{} bind issue(s): {}", r.issues().size(), r.issues(
 BindResult<List<Server>> servers = cfg.readIdCollectionResult("servers", Server.class, codec);
 ```
 
-The same `BindResult` comes off an `EntityBinder` via `binder.bindResult()`. The old stateful getters
+The same `BindResult` comes off an `EntityBinder` via `binder.readResult("")`. The old stateful getters
 (`EntityBinder.lastLoadIssues()`, `Config.lastIdCollectionIssues()`) still work unchanged.
 
-## Write: `mergeFrom`
+## Write: a POJO `setValue` (merge)
 
 ```java
 db.maxPool = 25;
-cfg.mergeFrom(db, codec);   // merge the POJO INTO the tree, then cfg.save()
+cfg.setValue("", db);   // a POJO setValue MERGES into the tree (root here), then cfg.save()
 ```
 
 A binding save **merges**, it never replaces:
@@ -69,7 +69,7 @@ A binding save **merges**, it never replaces:
 
 ```java
 cfg.setValue("legacy.extra", "kept");
-cfg.mergeFrom(new DbConfig(), codec);
+cfg.setValue("", new DbConfig());
 cfg.contains("legacy.extra");   // still true — unknown keys survive the merge
 ```
 
@@ -82,7 +82,7 @@ import br.com.finalcraft.everyconfig.binding.BindOptions;
 
 // LENIENT (default): a bad value is recorded as a LoadIssue and the field keeps its real default
 EntityBinder<Cfg> b = cfg.bind(Cfg.class, codec);
-        Cfg c = b.bind();
+        Cfg c = b.read("");
 b.
 
         lastLoadIssues();   // e.g. ['port' = 'NaN' (expected int): ...]
@@ -97,7 +97,7 @@ cfg.
         bind();
 ```
 
-A `LoadIssue` carries the `key`, the `rawValue`, the `targetType` and a `message`. A `@PostInject` method may
+A `LoadIssue` carries the `key`, the `rawValue`, the `targetType` and a `message`. A `@PostLoad` method may
 take a `List<LoadIssue>` to inspect them and decide whether to reject the config.
 
 > **Lenient keeps the real default.** The bad node is removed from a working copy of the tree and the bind is
