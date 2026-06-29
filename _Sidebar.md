@@ -19,6 +19,7 @@
 
 **Operations**
 - [Lifecycle, Reload & Watching](Lifecycle-and-Reload)
+- [Benchmarks](Benchmarks)
 
 **Reference**
 - [API Cheat Sheet](API-Cheat-Sheet)
