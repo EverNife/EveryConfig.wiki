@@ -26,7 +26,7 @@ EveryConfig is a thin set of layers over one canonical Jackson tree.
 | Layer | Package | Role |
 |---|---|---|
 | **Config** | `config`, `config.section` | The handle: the canonical `ObjectNode`, the dynamic path API, the comment API, and the file lifecycle. |
-| **Core model** | `core.tree`, `core.coerce`, `core.comment`, `core` | `DPath`/`PathOptions` (dotted-path utils — the separator is fixed at `.`, a dot inside a key is escaped `a\.b`), `NodeCoercion` (the single Java ⇄ Jackson seam), `CommentTree` + `CommentType`, `KeyOrder`. |
+| **Core model** | `core.tree`, `core.coerce`, `core.comment`, `core` | `DPath`/`PathOptions` (dotted-path utils — the separator is fixed at `.`, a dot inside a key is escaped `a\.b`), `NodeCoercion` (the single Java ⇄ Jackson seam), `TypeFamily` (shared type classification), `CommentTree` + `CommentType`, `KeyOrder`. |
 | **Codec** | `codec`, `codec.jackson` | The `Codec` SPI + `CommentFidelity` + registry + mapper profiles; the four format codecs plus the no-file `InMemoryCodec`. |
 | **I/O** | `io` | `BackStore` SPI + `AtomicFileBackStore`: atomic write, `.bak` rescue, reload, poll watcher, async executor. |
 | **Binding** | `binding`, `binding.schema`, `binding.merge`, `binding.introspect` | The typed view: `EntityBinder`, the schema model, smart-merge + `@KeyIndex` indexing (`KeyIndexer`), the Jackson annotation bridge. |

@@ -82,7 +82,8 @@ class Server {
 
 ## `@KeyIndex` — collection indexing
 
-Marks the field whose value becomes the section key for `writeKeyIndexCollection` / `readKeyIndexCollection`.
+Marks the field whose value becomes the section key when a collection of the type is stored via `setValue`
+and read via `getList` (the keyed layout is automatic — there are no dedicated methods).
 
 ```java
 class Account {

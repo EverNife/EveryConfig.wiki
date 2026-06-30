@@ -1,8 +1,12 @@
 # `@KeyIndex` Collections
 
-A collection of entities, each carrying a [[@KeyIndex|Annotations]] field, can be stored as a **section keyed
+A collection of entities, each carrying a [[@KeyIndex|Annotations]] field, is stored as a **section keyed
 by the index value** instead of a positional array. The index value becomes the key and is omitted from each
 entry's body; on read the section key is the sole authority for the index.
+
+This is **automatic**: `setValue` detects that the element type carries `@KeyIndex` and writes the keyed
+layout, and `getList` detects it (plus the stored node's shape) and reads it back. There are no dedicated
+methods.
 
 ## Write & read
 
@@ -15,9 +19,9 @@ class Account {
     public Account(String name, int balance) { this.name = name; this.balance = balance; }
 }
 
-cfg.writeKeyIndexCollection("accounts", Arrays.asList(
+cfg.setValue("accounts", Arrays.asList(
         new Account("alice", 100),
-        new Account("bob", 50)), codec);
+        new Account("bob", 50)));   // auto key-major: Account carries @KeyIndex
 
 cfg.save();
 ```
@@ -31,9 +35,13 @@ accounts:
 ```
 
 ```java
-List<Account> back = cfg.readKeyIndexCollection("accounts", Account.class, codec);
-// back = [Account(alice, 100), Account(bob, 50)]
+List<Account> back = cfg.getList("accounts", Account.class);
+// back = [Account(alice, 100), Account(bob, 50)] — ids restored from the section keys
 ```
+
+> A collection whose element type does **not** carry `@KeyIndex` is stored as an ordinary array. On read,
+> `getList` discriminates by the stored node's shape: an object section is read key-major, a plain array is
+> read positionally — so a `@KeyIndex` type stored (legacy) as an array still binds, ids coming from the body.
 
 ## Why a keyed section
 
@@ -49,33 +57,27 @@ rendered as the key token and cast back on read.
 
 ```java
 class World { @KeyIndex public UUID id; public String name; }
-cfg.writeKeyIndexCollection("worlds", Arrays.asList(new World(uuid, "overworld")), codec);
-List<World> worlds = cfg.readKeyIndexCollection("worlds", World.class, codec);   // uuid restored from the key
+cfg.setValue("worlds", Arrays.asList(new World(uuid, "overworld")));
+List<World> worlds = cfg.getList("worlds", World.class);   // uuid restored from the key
 ```
 
 ## Issues & validation
 
-- A collection of entities with **no `@KeyIndex`**, **two `@KeyIndex`** fields, or an **unsupported
-  `@KeyIndex` type** is rejected with a `BindException` when you call `writeKeyIndexCollection`.
-- On a lenient read, any per-entry problems (e.g. a body index value disagreeing with its key) are recorded
-  and exposed via `cfg.lastKeyIndexCollectionIssues()`.
+- A **duplicate index value** in the collection (two entries with the same key), or a type with **two
+  `@KeyIndex` fields** or an **unsupported `@KeyIndex` type**, is rejected with a `BindException` on
+  `setValue`.
+- On a lenient read, a per-entry problem (e.g. a body index value disagreeing with its section key, which the
+  key wins) is recorded as a `LoadIssue`. The plain `getList` discards those issues; `getListResult` returns
+  them with the list.
 
 ```java
-List<LoadIssue> issues = cfg.lastKeyIndexCollectionIssues();   // from the most recent readKeyIndexCollection
-```
-
-`readKeyIndexCollectionResult` returns the list and its issues together in a `BindResult<List<T>>`, so the
-issues travel with the value instead of living in a getter a later read could overwrite.
-
-```java
-BindResult<List<Account>> result = cfg.readKeyIndexCollectionResult("accounts", Account.class, codec);
+BindResult<List<Account>> result = cfg.getListResult("accounts", Account.class);
 List<Account> back = result.value();
 if (result.hasIssues()) {
     for (LoadIssue issue : result.issues()) { /* report or log */ }
 }
 ```
 
-> `result.issues()` is an unmodifiable snapshot taken for that read; the stateful
-> `lastKeyIndexCollectionIssues()` still works and returns the same issues.
+> `result.issues()` is an unmodifiable snapshot taken for that read.
 
 → See also [[Entity Binding|Entity-Binding]] · [[Annotations]]

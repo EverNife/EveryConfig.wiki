@@ -80,6 +80,8 @@ cfg.getOrSetValueIfAbsent(path, def, comment);   // seeds comment if absent
 cfg.setComment(path, text);                     // authoritative (CommentType.BLOCK default)
 cfg.setDefaultComment(path, text);              // set-if-absent
 cfg.getComment(path);  cfg.getComment(path, CommentType.SIDE);
+cfg.setHeader("line1", "line2");  cfg.setDefaultHeader(...);  cfg.getHeader();  cfg.clearHeader();  // file header
+cfg.setFooter(...);  cfg.setDefaultFooter(...);  cfg.getFooter();  cfg.clearFooter();               // file footer
 cfg.setValueIfAbsent(path, value);  cfg.setValueIfAbsent(path, value, comment);  // void seed
 MigrationResult r = cfg.migrateKey(oldPath, newPath);  // moves data + the key's whole comment subtree
 // r: MOVED | SAME_PATH | INVALID_ROOT | ALREADY_MIGRATED | SOURCE_ABSENT   (r.moved() for the only mutating case)
@@ -115,10 +117,9 @@ BindOptions.defaults()
 ## `@KeyIndex` collections — [[@KeyIndex Collections|KeyIndex-Collections]]
 
 ```java
-cfg.writeKeyIndexCollection(path, collection, codec);
-List<T> back = cfg.readKeyIndexCollection(path, Type.class, codec);
-BindResult<List<T>> r = cfg.readKeyIndexCollectionResult(path, Type.class, codec);  // issues with the list
-cfg.lastKeyIndexCollectionIssues();
+cfg.setValue(path, collection);                       // auto key-major when the element type has @KeyIndex
+List<T> back = cfg.getList(path, Type.class);          // detects the indexed section by node shape
+BindResult<List<T>> r = cfg.getListResult(path, Type.class);  // the list + read issues
 ```
 
 ## Annotations — [[Annotations]]

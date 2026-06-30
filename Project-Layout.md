@@ -16,11 +16,11 @@ EveryConfig/
     │   ├── core/
     │   │   ├── KeyOrder.java            # captured key order, consulted on save
     │   │   ├── tree/                    # DPath, PathOptions (dotted-path utilities; DPath avoids java.nio.file.Path)
-    │   │   ├── coerce/                  # NodeCoercion (the Java <-> Jackson seam)
+    │   │   ├── coerce/                  # NodeCoercion (the Java <-> Jackson seam), TypeFamily (type classification)
     │   │   └── comment/                 # CommentTree, CommentType (the comment overlay)
     │   ├── codec/                       # Codec SPI, CommentFidelity, CommentAware, ObjectMapperAware,
     │   │   │                            #   CodecRegistry, CodecException, ECMapperProfiles
-    │   │   └── jackson/                 # JsonCodec, YamlCodec, TomlCodec, JsoncCodec, InMemoryCodec
+    │   │   └── jackson/                 # JsonCodec, YamlCodec, TomlCodec, JsoncCodec, InMemoryCodec (+ LineComments helper)
     │   ├── io/                          # BackStore (+ Durability), AtomicFileBackStore, FilePollWatcher, ConfigExecutor
     │   ├── binding/                     # EntityBinder, BindOptions, BindException, LoadIssue, LoadIssueAware, ConfigLifecycle
     │   │   ├── schema/                  # Schema, SchemaCache, ClosedSchema, BindingNames

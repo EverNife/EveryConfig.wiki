@@ -42,7 +42,7 @@ PoolConfig pool = cfg.getValue("database.pool", PoolConfig.class, codec);
 
 ## Value + issues together: `BindResult`
 
-`loadAs`/`readKeyIndexCollection` discard the issues collected for the call. The `*Result` variants return a
+`loadAs`/`getList` discard the issues collected for the call. The `*Result` variants return a
 `BindResult<T>` — the value and the issue list (an unmodifiable snapshot) **travel together**, so a later
 bind can't overwrite them out from under you:
 
@@ -53,11 +53,11 @@ BindResult<DbConfig> r = cfg.loadAsResult(DbConfig.class, codec);
 DbConfig db = r.value();
 if (r.hasIssues()) log.warn("{} bind issue(s): {}", r.issues().size(), r.issues());
 
-BindResult<List<Server>> servers = cfg.readKeyIndexCollectionResult("servers", Server.class, codec);
+BindResult<List<Server>> servers = cfg.getListResult("servers", Server.class);
 ```
 
-The same `BindResult` comes off an `EntityBinder` via `binder.readResult("")`. The old stateful getters
-(`EntityBinder.lastLoadIssues()`, `Config.lastKeyIndexCollectionIssues()`) still work unchanged.
+The same `BindResult` comes off an `EntityBinder` via `binder.readResult("")`, and the stateful
+`EntityBinder.lastLoadIssues()` still works unchanged.
 
 ## Write: a POJO `setValue` (merge)
 
