@@ -61,7 +61,7 @@ Config cfg = Config.open(path, codec, BackStore.Durability.FSYNC);
 
 ## In-memory configs & changing format
 
-`Config.inMemory()` builds a Config with **no file** but the full typed/POJO API — `setValue`-merge,
+`Config.inMemory()` builds a Config with **no file** but the full typed/POJO API — `setValue`/`mergeValue`,
 `getValue(path, type)`, `@Key`/`@Section`/`@Comment`, enum-by-name, `java.time`, `Optional`. It is the right
 handle for a transient or test config; `save()` throws because there is nowhere to write.
 

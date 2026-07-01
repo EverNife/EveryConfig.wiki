@@ -81,7 +81,7 @@ class ServerConfig {
 
 ServerConfig sc = cfg.loadAs(ServerConfig.class, new YamlCodec());   // bind + run @PostLoad
 sc.maxPlayers = 50;
-cfg.setValue("", sc);                 // a POJO setValue merges back into the tree (unknown keys survive)
+cfg.mergeValue("", sc);               // merge the POJO back into the tree (unknown keys survive; setValue would replace)
 cfg.save();
 ```
 

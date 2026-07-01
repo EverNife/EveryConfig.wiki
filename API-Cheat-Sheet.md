@@ -30,8 +30,9 @@ cfg.save(new JsonCodec());               // one-shot persist as JSON; live codec
 cfg.changeCodec(new TomlCodec());        // switch the format for every subsequent save()
 ```
 
-> `inMemory()` binds `InMemoryCodec`, so `setValue(path, pojo)`, `getValue(path, type)` and the
-> annotations all work — but there is no text format, so `save()` throws. `save(Codec)` writes the
+> `inMemory()` binds `InMemoryCodec`, so `setValue(path, pojo)`, `mergeValue(path, pojo)`,
+> `getValue(path, type)` and the annotations all work — but there is no text format, so `save()` throws.
+> `save(Codec)` writes the
 > tree once in another format to the same file without touching the file name (a later
 > extension-inferred `open` would pick the name's codec, not the one you saved with).
 
@@ -77,6 +78,8 @@ cfg.getRoot();                       // live ObjectNode escape hatch
 ```java
 cfg.getOrSetValueIfAbsent(path, def);
 cfg.getOrSetValueIfAbsent(path, def, comment);   // seeds comment if absent
+cfg.getOrMergeValue(path, def);                  // field-level get-or-seed: each missing field of def is added, the file wins for fields it has
+cfg.getOrMergeValue(path, def, target);          // ... reading the result into target
 cfg.setComment(path, text);                     // authoritative (CommentType.BLOCK default)
 cfg.setDefaultComment(path, text);              // set-if-absent
 cfg.getComment(path);  cfg.getComment(path, CommentType.SIDE);
@@ -99,7 +102,9 @@ T pojo = cfg.loadAs(Type.class, codec);                 // bind whole tree + @Po
 T sub  = cfg.getValue("a.b", Type.class);            // bind a subtree (codec from open())
 T sub  = cfg.getValue("a.b", Type.class, codec);    // ... or an explicit codec
 EntityBinder<T> b = cfg.bind(Type.class[, codec][, opts]); // b.read(""); b.write("", pojo); b.lastLoadIssues();
-cfg.setValue(path, pojo);                               // a POJO setValue MERGES into the tree
+cfg.setValue(path, pojo);                               // a POJO setValue REPLACES the subtree at the path
+cfg.mergeValue(path, pojo);                             // merge instead — unknown keys under the path survive
+cfg.mergeValue(path, pojo, comment);                    // ... and seed the path's comment if absent
 
 BindResult<T> r = cfg.loadAsResult(Type.class, codec);  // also: b.readResult("")
 r.value();  r.issues();  r.hasIssues();                 // issues travel with the value

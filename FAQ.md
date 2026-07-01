@@ -32,9 +32,21 @@ use `STRICT` to fail fast. See [[Entity Binding|Entity-Binding]].
 
 ## A key the user added by hand disappeared after a binding write
 
-It shouldn't — a binding save **merges**: the tree wins and unknown keys survive. If you explicitly set
-`ObsoletePolicy.REMOVE`, that strips keys the schema no longer declares — that's opt-in and destructive. The
-default is `PRESERVE`.
+It shouldn't — a binding save (via `EntityBinder.write`) **merges**: the tree wins and unknown keys survive.
+If you explicitly set `ObsoletePolicy.REMOVE`, that strips keys the schema no longer declares — that's opt-in
+and destructive. The default is `PRESERVE`.
+
+## My hand-added keys disappeared after `cfg.setValue(path, pojo)`
+
+That's expected — `setValue(path, pojo)` **replaces the subtree at `path`**: only the keys the POJO declares
+remain, so a key (and its comment) the POJO doesn't declare is dropped. To keep unknown keys, use
+**`mergeValue(path, pojo)`** — it merges the POJO into the subtree, and the tree wins for keys the POJO
+doesn't declare. (Sibling keys *outside* `path` are untouched either way.)
+
+```java
+cfg.setValue("legacy.extra", "kept");
+cfg.mergeValue("", new DbConfig());   // unknown keys survive; setValue("", ...) would drop legacy.extra
+```
 
 ## How do I keep an obsolete key but mark it deprecated?
 
@@ -123,7 +135,7 @@ if (cfg.migrateKey("mysql.host", "database.host") == MigrationResult.SOURCE_ABSE
 
 ## Can I use the typed/POJO API without a file?
 
-Yes — `Config.inMemory()` gives the full typed/POJO API (setValue-merge, `getValue(path, type)`,
+Yes — `Config.inMemory()` gives the full typed/POJO API (setValue/mergeValue, `getValue(path, type)`,
 `@Key`/`@Section`/`@Comment`, enum-by-name, `java.time`, `Optional`) with no file behind it, so `save()`
 throws. (A bare `new Config()` has no codec at all and accepts only native scalar/`Map`/list/`JsonNode`
 values.) To persist, `open` a real file instead. See [[The Dynamic API|Dynamic-API]].

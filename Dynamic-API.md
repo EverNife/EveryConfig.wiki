@@ -142,14 +142,14 @@ cfg.getValue("", RootConfig.class);        // root path ("" or null) → the who
 
 ## In-memory configs & cross-format saves
 
-A `Config` does not need a file. `Config.inMemory()` gives the **full** typed/POJO API (setValue-merge,
+A `Config` does not need a file. `Config.inMemory()` gives the **full** typed/POJO API (setValue/mergeValue,
 `getValue(path, type)`, `@Key`/`@Section`/`@Comment`, enum-by-name, `java.time`, `Optional`) backed only by
 the in-memory tree — there is no text format, so `save()` throws. This differs from a bare `new Config()`,
 which has no codec and accepts only native (scalar / `Map` / list / `JsonNode`) values.
 
 ```java
 Config cfg = Config.inMemory();
-cfg.setValue("database", new DbConfig());   // POJO merge works — no file needed
+cfg.setValue("database", new DbConfig());   // POJO write works — no file needed
 DbConfig db = cfg.getValue("database", DbConfig.class);
 ```
 

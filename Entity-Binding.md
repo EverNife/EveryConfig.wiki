@@ -1,7 +1,8 @@
 # Entity Binding
 
 Binding is a **derived view** over the canonical tree. You read the tree into a POJO when you want types, and
-merge a POJO back into the tree when you want to write — but the tree stays the source of truth.
+write a POJO back into the tree when you want to persist — but the tree stays the source of truth. A write can
+either **replace** the target subtree (`setValue`) or **merge** into it (`mergeValue`); see the write section.
 
 ## Read: `loadAs` / `bind`
 
@@ -37,8 +38,9 @@ PoolConfig pool = cfg.getValue("database.pool", PoolConfig.class, codec);
 > **Binding needs a codec — even with no file.** The codec supplies the mapper that drives the
 > POJO ⇄ tree conversion. `Config.open(...)` carries one; a bare `new Config()` does not (and accepts only
 > native values). For a file-less config that still wants the full typed/POJO API, use `Config.inMemory()` —
-> it binds an in-memory codec, so `getValue(path, type)`, a POJO `setValue`, `@Key`/`@Section`/`@Comment`,
-> enums-by-name and `java.time` all work; only `save()` throws (there is no file). See [[The Dynamic API|Dynamic-API]].
+> it binds an in-memory codec, so `getValue(path, type)`, a POJO `setValue`/`mergeValue`,
+> `@Key`/`@Section`/`@Comment`, enums-by-name and `java.time` all work; only `save()` throws (there is no
+> file). See [[The Dynamic API|Dynamic-API]].
 
 ## Value + issues together: `BindResult`
 
@@ -59,25 +61,35 @@ BindResult<List<Server>> servers = cfg.getListResult("servers", Server.class);
 The same `BindResult` comes off an `EntityBinder` via `binder.readResult("")`, and the stateful
 `EntityBinder.lastLoadIssues()` still works unchanged.
 
-## Write: a POJO `setValue` (merge)
+## Write a POJO: `setValue` (override) vs `mergeValue` (merge)
+
+Both project the POJO annotation-aware — `@Key`/`@Section`/`@Comment` honored, enum-by-name, `java.time`,
+`Optional`, and [[@Comment|Annotations]] seeded — and both leave sibling keys **outside** the target path
+untouched. They differ in what happens to the subtree **at** the path:
 
 ```java
 db.maxPool = 25;
-cfg.setValue("", db);   // a POJO setValue MERGES into the tree (root here), then cfg.save()
+cfg.setValue("", db);     // OVERRIDE: the subtree at the path becomes exactly what the POJO declares
+cfg.mergeValue("", db);   // MERGE: the POJO wins for its keys; unknown keys under the path survive
 ```
 
-A binding save **merges**, it never replaces:
-
-- **The tree wins on conflict / unknown keys survive.** A key a user added by hand that the POJO doesn't
-  declare stays in the file.
-- **The POJO value wins for declared keys.** Your in-memory change is written.
-- Comments declared via [[@Comment|Annotations]] are seeded during the merge.
+- **`setValue(path, pojo)` REPLACES the subtree at `path`.** Only the keys the POJO declares remain; a key
+  (and its comment) that the POJO does not declare does **not** survive. Sibling keys outside `path` are
+  untouched.
+- **`mergeValue(path, pojo)` MERGES into the subtree at `path`.** The POJO is the source of truth only for
+  the keys it declares; a key a user added by hand that the POJO doesn't declare **stays** (the tree wins).
+  The POJO value wins for declared keys, and its `@Comment`s are seeded (never over a user-edited comment).
+  A `mergeValue(path, pojo, comment)` overload seeds the path's own comment when absent.
 
 ```java
 cfg.setValue("legacy.extra", "kept");
-cfg.setValue("", new DbConfig());
-cfg.contains("legacy.extra");   // still true — unknown keys survive the merge
+cfg.mergeValue("", new DbConfig());
+cfg.contains("legacy.extra");   // still true — mergeValue keeps unknown keys (setValue would drop them)
 ```
+
+> **The typed binder still merges.** `mergeValue` is the façade over the binder's merge; the underlying
+> `EntityBinder.write` has always merged and still does (see the next sections). `setValue` is the
+> override façade — it projects the POJO the same way, then replaces the node at the path.
 
 ## Lenient vs strict
 

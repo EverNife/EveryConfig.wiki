@@ -61,7 +61,7 @@ format. There is no per-file engine, no pool, no `ThreadLocal` — a config's fo
 Because the tree is canonical and the codec is just the text⇄tree⇄entity seam, a `Config` need not be
 backed by a file at all, and its format can be swapped at runtime.
 
-- **`Config.inMemory()`** binds an `InMemoryCodec`: the full typed/POJO API works (setValue-merge,
+- **`Config.inMemory()`** binds an `InMemoryCodec`: the full typed/POJO API works (setValue/mergeValue,
   `getValue(path, type)`, `@Key`/`@Section`/`@Comment`, enum-by-name, `java.time`, `Optional`) but there is
   no text format, so `save()` throws. (A bare `new Config()` has no codec at all and accepts only native
   scalar/`Map`/list/`JsonNode` values.)
