@@ -28,9 +28,11 @@ cfg.setValue("spawn", new Coord(3, 4));   // stored as "3:4" — solo, as a fiel
 Coord back = cfg.getValue("spawn", Coord.class);
 ```
 
-A type that serializes to an **object** works the same way — an immutable POJO rebuilt via a `@JsonCreator`
-constructor with `@JsonProperty` args, for example. Any Jackson mechanism (`@JsonSerialize(using=)` /
-`@JsonDeserialize(using=)`, custom modules on your own mapper) applies too.
+A type that serializes to an **object** works the same way. A `@JsonValue` that returns a
+`Map<String, Object>` (paired with a `@JsonCreator` that takes a `Map`) stores the value in a structured
+form; an immutable POJO rebuilt via a `@JsonCreator` constructor with `@JsonProperty` args is another shape.
+Any Jackson mechanism (`@JsonSerialize(using=)` / `@JsonDeserialize(using=)`, custom modules on your own
+mapper) applies too.
 
 ### Enums
 
@@ -48,41 +50,28 @@ enum Transport {
 }
 ```
 
-## Marker interfaces (no annotations)
+## A type you cannot edit — a mixin
 
-Prefer an explicit contract? Implement one of two interfaces (package
-`br.com.finalcraft.everyconfig.selfdescribe`). The write half is the interface method; the read half is a
-**static factory found by convention** (a Java interface cannot mandate a static method).
+Can't add annotations to the type (a third-party class)? Declare the same `@JsonValue` / `@JsonCreator` on a
+**Jackson mixin** and register it on the codec's mapper — the mapper applies it as if the annotations were on
+the class itself.
 
 ```java
-class Coord implements EveryConfigString<Coord> {           // a compact string form
-    @Override public String toConfigString()       { return x + ":" + y; }
-    public static Coord fromConfigString(String s)  { /* parse */ }   // convention: fromConfigString
+abstract class CoordMixin {
+    @JsonValue                          abstract String encode();
+    @JsonCreator static Coord of(String s) { return Coord.parse(s); }
 }
 
-class Endpoint implements EveryConfigMap<Endpoint> {        // a structured object form
-    @Override public Map<String, Object> toConfigMap() {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("host", host); m.put("port", port);
-        return m;
-    }
-    public static Endpoint fromConfigMap(Map<String, Object> m) {     // convention: fromConfigMap
-        return new Endpoint((String) m.get("host"), ((Number) m.get("port")).intValue());
-    }
-}
+ObjectMapper mapper = new ObjectMapper();
+mapper.addMixIn(Coord.class, CoordMixin.class);   // now Coord self-describes through this mapper
+Config cfg = Config.open(path, new YamlCodec(mapper));
 ```
-
-> A type implementing these interfaces but **missing** its convention factory fails fast on the first read.
-> Prefer `@JsonValue`/`@JsonCreator` when you want the read contract compiler-checked; the interface trades
-> that for a single self-typed marker.
-
-> An `EveryConfigMap` value is stored **raw** — its own form owns the shape, so it is not schema-merged as a
-> bound entity and its keys carry no per-key comments.
 
 ## Gotchas
 
-> **A codec is required.** Both forms need a codec-backed `Config` (`Config.open` / `Config.inMemory`). A bare
-> `new Config()` has no mapper and takes only native values (scalars, `Map`, `List`, `JsonNode`).
+> **A codec is required.** A self-describing type needs a codec-backed `Config` (`Config.open` /
+> `Config.inMemory`) — the mapper is what applies `@JsonValue`/`@JsonCreator`. A bare `new Config()` has no
+> mapper and takes only native values (scalars, `Map`, `List`, `JsonNode`).
 
 > **Untyped reads see the raw form.** `getValue(path)` *without* a type token returns the raw string/map — a
 > self-describing codec reaches the **typed** reads (`getValue(path, Type)`, `getList(path, Type)`) and

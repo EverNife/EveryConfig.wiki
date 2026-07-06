@@ -123,8 +123,8 @@ BindOptions.defaults()
 
 ```java
 class Coord { @JsonValue String enc(){…} @JsonCreator static Coord of(String s){…} } // Jackson-native, zero registration
-class Coord implements EveryConfigString<Coord> { … }  // or a marker interface + static fromConfigString(String)
-class Ep    implements EveryConfigMap<Ep>       { … }  // ... or fromConfigMap(Map) for a structured form
+// @JsonValue returning a Map<String,Object> (+ @JsonCreator taking a Map) = a structured/object form
+mapper.addMixIn(Foreign.class, Mixin.class);           // same @JsonValue/@JsonCreator on a mixin for a type you can't edit
 // needs a codec-backed Config; getValue(path) without a type token still returns the raw string/map
 ```
 
@@ -135,9 +135,13 @@ cfg.setValue(path, collection);                       // auto key-major when the
 List<T> back = cfg.getList(path, Type.class);          // detects the indexed section by node shape
 BindResult<List<T>> r = cfg.getListResult(path, Type.class);  // the list + read issues
 
-// a distinct compact form for a list element (rich solo, compact in a list); T implements EveryConfigElementString
+// a distinct compact form for a list element (rich solo, compact in a list):
+//   @EveryConfigCompactValue String toLine()  +  @EveryConfigCompactCreator static T fromLine(String)
 cfg.setValue(path, listOfT);                          // auto-writes one compact string per element (like @KeyIndex)
 List<T> back2 = cfg.getList(path, Type.class);         // tolerant: reads a string OR an object element
+
+// a type you cannot annotate: attach a resolver to the codec (per-codec, no global registry)
+new YamlCodec(mapper, resolver);                       // CompactElementResolver -> CompactElementCodec<T> (encode/decode), or null
 ```
 
 ## Annotations — [[Annotations]]

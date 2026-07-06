@@ -86,19 +86,23 @@ if (result.hasIssues()) {
 while its **solo form stays rich** — so a long `List<Pos>` is a tidy string-list, not a wall of `{x, y, z}`
 objects.
 
-The type implements `EveryConfigElementString<T>` (package `br.com.finalcraft.everyconfig.selfdescribe`). Unlike
-[[EveryConfigString|Self-Describing-Types]], this interface is **not** discovered by the mapper, so the solo
-form is untouched. Then — exactly like `@KeyIndex` — `setValue` and `getList` **auto-detect** it for a
+Declare the two annotations (package `br.com.finalcraft.everyconfig.annotation`): `@EveryConfigCompactValue`
+on the instance method that returns the compact one-line `String`, and `@EveryConfigCompactCreator` on a
+`public static` factory (or a constructor) that takes a `String`. Jackson **ignores** both, so the solo/field
+form stays rich. Then — exactly like `@KeyIndex` — `setValue` and `getList` **auto-detect** the type for a
 collection; there are no dedicated methods.
 
 ```java
-class Pos implements EveryConfigElementString<Pos> {
+class Pos {
     public int x, y, z;
     public Pos() {}
     public Pos(int x, int y, int z) { this.x = x; this.y = y; this.z = z; }
 
-    @Override public String toElementString()     { return x + " " + y + " " + z; }
-    public static Pos fromElementString(String s)  {                 // convention: fromElementString
+    @EveryConfigCompactValue
+    public String toLine() { return x + " " + y + " " + z; }
+
+    @EveryConfigCompactCreator
+    public static Pos fromLine(String s) {
         String[] p = s.trim().split("\\s+");
         return new Pos(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
     }
@@ -109,15 +113,30 @@ cfg.setValue("spots", spots);                      // a List<Pos> -> ["4 5 6", "
 List<Pos> back = cfg.getList("spots", Pos.class);
 ```
 
-`getList` is **tolerant** for such a type: a textual element is read via `fromElementString`, an object element
-via the normal rich bind (so a list mixing an old rich object and a new compact string both read), and a
-malformed element is skipped leniently.
+`getList` is **tolerant** for such a type: a textual element is rebuilt via the `@EveryConfigCompactCreator`,
+an object element via the normal rich bind (so a list mixing an old rich object and a new compact string both
+read), and a malformed element is skipped leniently.
 
-> Auto-detection is **type-driven**, like `@KeyIndex`: implementing the interface makes every `List<Pos>`
+> Auto-detection is **type-driven**, like `@KeyIndex`: declaring the annotations makes every `List<Pos>`
 > compact via the dynamic API (there is no per-call opt-out). A `@KeyIndex` type keeps its keyed layout — that
 > check wins.
 
 > This is the **dynamic API** only — a nested `List<T>` field inside a bound POJO stays rich. Both this and
 > `@KeyIndex` intercept the same dynamic collection path; a nested-field form is not covered yet.
+
+### A type you cannot annotate — a resolver
+
+For a type you can't add the annotations to, attach a `CompactElementResolver` to the codec (every jackson
+codec has the constructor):
+
+```java
+CompactElementResolver resolver = type ->
+        type == Pos.class ? new PosCompactCodec() : null;   // CompactElementCodec<Pos>: encode(Pos)->String, decode(String)->Pos
+Config cfg = Config.open(path, new YamlCodec(mapper, resolver));
+```
+
+Both types live in `br.com.finalcraft.everyconfig.selfdescribe`. This is a **per-codec** seam — there is no
+global registry. EveryConfig ships `AnnotationCompactElementResolver` (it reads the two annotations); every
+jackson codec uses it by default and composes your resolver **ahead** of it.
 
 → See also [[Entity Binding|Entity-Binding]] · [[Annotations]] · [[Self-Describing Types|Self-Describing-Types]]
