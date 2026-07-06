@@ -17,7 +17,7 @@ export JAVA_HOME=/path/to/jdk-25      # PowerShell: $env:JAVA_HOME = "C:\path\to
 
 ./gradlew build                       # compile + run all tests on Java 25
 ./gradlew shadowJar                   # (n/a — EveryConfig ships a thin jar; see Installation)
-./gradlew publishToMavenLocal         # install br.com.finalcraft:EveryConfig:1.0.1 to ~/.m2
+./gradlew publishToMavenLocal         # install br.com.finalcraft:EveryConfig:1.1.0 to ~/.m2
 ```
 
 ## The Java 8 runtime floor

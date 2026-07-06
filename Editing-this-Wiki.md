@@ -34,7 +34,7 @@ grep -rnE '^\|.*\[\[[^]]*\|[^]]*\]\]' *.md   # should be empty
 - One `# H1` per page.
 - Prefer runnable example code over prose; show the code directly (no "30-second version" callout).
 - Use `>` callouts for the non-obvious — gotchas, comment fidelity, the in-memory-save principle.
-- Keep version coordinates (`EveryConfig:1.0.1`) consistent; they are maintained by hand. The library's major
+- Keep version coordinates (`EveryConfig:1.1.0`) consistent; they are maintained by hand. The library's major
   tracks Jackson's major (`1.x` ⟷ Jackson `2.x`).
 
 ## Special pages
