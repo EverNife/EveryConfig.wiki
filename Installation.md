@@ -12,7 +12,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'br.com.finalcraft:EveryConfig:1.1.0'
+    implementation 'br.com.finalcraft:EveryConfig:1.0.1'
 }
 ```
 
@@ -27,7 +27,7 @@ dependencies {
 <dependency>
   <groupId>br.com.finalcraft</groupId>
   <artifactId>EveryConfig</artifactId>
-  <version>1.1.0</version>
+  <version>1.0.1</version>
 </dependency>
 ```
 

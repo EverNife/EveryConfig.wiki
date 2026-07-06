@@ -7,7 +7,7 @@ EveryConfig is a Jackson-backed configuration library for the JVM. The canonical
 overlay preserves comments, and typed entity binding is a *derived view* that merges into the tree rather than
 replacing it.
 
-- **Group / artifact:** `br.com.finalcraft:EveryConfig` · **Version:** `1.1.0`
+- **Group / artifact:** `br.com.finalcraft:EveryConfig` · **Version:** `1.0.1`
 - **Root package:** `br.com.finalcraft.everyconfig`
 - Pure Java — no Bukkit/Spigot API, no EverNifeCore.
 
