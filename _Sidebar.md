@@ -15,6 +15,7 @@
 **Typed Binding**
 - [Entity Binding](Entity-Binding)
 - [Annotations](Annotations)
+- [Self-Describing Types](Self-Describing-Types)
 - [@KeyIndex Collections](KeyIndex-Collections)
 
 **Operations**

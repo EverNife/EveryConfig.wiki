@@ -119,12 +119,25 @@ BindOptions.defaults()
 > `COMMENT_OUT` keeps the obsolete key but stamps a deprecation block comment — LOSSLESS codecs only
 > (degrades to `PRESERVE` on a NONE/LOSSY codec).
 
-## `@KeyIndex` collections — [[@KeyIndex Collections|KeyIndex-Collections]]
+## Self-describing types — [[Self-Describing Types|Self-Describing-Types]]
+
+```java
+class Coord { @JsonValue String enc(){…} @JsonCreator static Coord of(String s){…} } // Jackson-native, zero registration
+class Coord implements EveryConfigString<Coord> { … }  // or a marker interface + static fromConfigString(String)
+class Ep    implements EveryConfigMap<Ep>       { … }  // ... or fromConfigMap(Map) for a structured form
+// needs a codec-backed Config; getValue(path) without a type token still returns the raw string/map
+```
+
+## `@KeyIndex` collections & compact element form — [[@KeyIndex Collections|KeyIndex-Collections]]
 
 ```java
 cfg.setValue(path, collection);                       // auto key-major when the element type has @KeyIndex
 List<T> back = cfg.getList(path, Type.class);          // detects the indexed section by node shape
 BindResult<List<T>> r = cfg.getListResult(path, Type.class);  // the list + read issues
+
+// a distinct compact form for a list element (rich solo, compact in a list); T implements EveryConfigElementString
+cfg.setValue(path, listOfT);                          // auto-writes one compact string per element (like @KeyIndex)
+List<T> back2 = cfg.getList(path, Type.class);         // tolerant: reads a string OR an object element
 ```
 
 ## Annotations — [[Annotations]]

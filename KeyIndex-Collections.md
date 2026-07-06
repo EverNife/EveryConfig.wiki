@@ -80,4 +80,44 @@ if (result.hasIssues()) {
 
 > `result.issues()` is an unmodifiable snapshot taken for that read.
 
-→ See also [[Entity Binding|Entity-Binding]] · [[Annotations]]
+## A compact element form
+
+`@KeyIndex` gives a collection a keyed layout. A sibling feature gives a type a **compact form inside a list**
+while its **solo form stays rich** — so a long `List<Pos>` is a tidy string-list, not a wall of `{x, y, z}`
+objects.
+
+The type implements `EveryConfigElementString<T>` (package `br.com.finalcraft.everyconfig.selfdescribe`). Unlike
+[[EveryConfigString|Self-Describing-Types]], this interface is **not** discovered by the mapper, so the solo
+form is untouched. Then — exactly like `@KeyIndex` — `setValue` and `getList` **auto-detect** it for a
+collection; there are no dedicated methods.
+
+```java
+class Pos implements EveryConfigElementString<Pos> {
+    public int x, y, z;
+    public Pos() {}
+    public Pos(int x, int y, int z) { this.x = x; this.y = y; this.z = z; }
+
+    @Override public String toElementString()     { return x + " " + y + " " + z; }
+    public static Pos fromElementString(String s)  {                 // convention: fromElementString
+        String[] p = s.trim().split("\\s+");
+        return new Pos(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
+    }
+}
+
+cfg.setValue("home", new Pos(1, 2, 3));            // solo -> a rich object { x, y, z }
+cfg.setValue("spots", spots);                      // a List<Pos> -> ["4 5 6", "7 8 9"] (auto-compact)
+List<Pos> back = cfg.getList("spots", Pos.class);
+```
+
+`getList` is **tolerant** for such a type: a textual element is read via `fromElementString`, an object element
+via the normal rich bind (so a list mixing an old rich object and a new compact string both read), and a
+malformed element is skipped leniently.
+
+> Auto-detection is **type-driven**, like `@KeyIndex`: implementing the interface makes every `List<Pos>`
+> compact via the dynamic API (there is no per-call opt-out). A `@KeyIndex` type keeps its keyed layout — that
+> check wins.
+
+> This is the **dynamic API** only — a nested `List<T>` field inside a bound POJO stays rich. Both this and
+> `@KeyIndex` intercept the same dynamic collection path; a nested-field form is not covered yet.
+
+→ See also [[Entity Binding|Entity-Binding]] · [[Annotations]] · [[Self-Describing Types|Self-Describing-Types]]
