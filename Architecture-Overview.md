@@ -45,7 +45,9 @@ These are the invariants every layer obeys.
 3. **Comment fidelity is a codec capability.** Each codec declares `LOSSLESS` / `LOSSY` / `NONE`. JSON is
    `NONE`. See [[Codecs & Formats|Codecs-and-Formats]].
 4. **Save = reconciliation.** Load captures the (data tree, `CommentTree`, `KeyOrder`); the emitter reconciles
-   per path and emits in file order, appending new keys.
+   per path and emits in file order, appending new keys. `KeyOrder` also carries per-key pin `Zone`s
+   (`FIRST`/`LAST`) and the single `arrange()` every codec's emitter orders by, so a key can be kept at the
+   top/bottom of its level (see `pinFirst`/`pinLast` in [[The Dynamic API|Dynamic-API]]).
 5. **The emitter renders structure itself** (keys, indent, sections, comment lines) and delegates only
    leaf-value serialization to the `ObjectMapper` — the mapper's output is never re-parsed, so a custom mapper
    can restyle a value but cannot break the layout. The **Codec** (text⇄tree⇄entity) is separate from the

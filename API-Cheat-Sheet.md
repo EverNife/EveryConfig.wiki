@@ -63,7 +63,20 @@ cfg.contains(path);
 cfg.getKeys();  cfg.getKeys(path);  cfg.getKeys(path, true /*deep*/);
 cfg.getConfigSection(path);          // always a view; use cfg.contains(path) for existence
 cfg.getRoot();                       // live ObjectNode escape hatch
+
+cfg.pinFirst(path);  cfg.pinLast(path);  cfg.unpin(path);   // float/sink a key within its level on save
+cfg.pin(path, KeyOrder.Zone.LAST);   // explicit form (FIRST | NORMAL | LAST)
+
+// ConfigSection: sub-path forms + SELF forms (operate on the section's own path — no getConfig()/getPath())
+ConfigSection sec = cfg.getConfigSection("a.b");
+sec.getValue(Type.class);  sec.getList(Type.class);  sec.getNode();  sec.exists();  // self reads (Class / no-arg)
+sec.setValue(pojo);  sec.mergeValue(pojo);  sec.setComment("…");                    // self writes (single-arg)
 ```
+
+> `pinLast`/`pinFirst` keep a key at the bottom/top of its level (`unpin` clears it) — an in-memory policy,
+> re-assert it per run; best-effort per codec (YAML/JSONC full; TOML never moves a scalar past a table; JSON
+> keeps live-tree order). A `ConfigSection` self write is one-arg (`setValue(Object)`) and targets the section
+> itself; pass a sub-path (two args) for a child.
 
 > The path separator is fixed at `.`. A key that itself contains a dot is escaped with a backslash, so
 > `rates.usd\.brl` addresses the single key `"usd.brl"` under `rates`; `\\` is a literal backslash. The

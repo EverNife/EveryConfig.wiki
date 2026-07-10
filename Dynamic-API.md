@@ -55,6 +55,29 @@ switch (cfg.migrateKey("database.poolSize", "database.pool.size")) {
 > When **both** paths already hold data, the source overwrites the destination and the result is `MOVED`.
 > `result.moved()` is a shortcut for "the tree changed this call".
 
+## Pinning key order
+
+By default a key keeps its captured file position and newly seeded keys are appended at the end — so a
+`Debug` section slowly rises as `getOrSetValueIfAbsent` adds keys over time. `pinFirst`/`pinLast` float or
+sink a key **within its own level** on every save, pinning it in place regardless of later seeding:
+
+```java
+cfg.pinLast("Debug");                 // sink "Debug" below its siblings — it stays at the bottom
+cfg.pinFirst("_meta");                // float "_meta" above them
+cfg.pin("logging.level", KeyOrder.Zone.LAST);  // explicit form (FIRST | NORMAL | LAST); any nesting level
+cfg.unpin("Debug");                   // back to captured/append order
+```
+
+A pin is an **in-memory ordering policy**, not file data: nothing is written to mark it, so re-assert it each
+run (at startup, the same way you re-run `@Comment` / `getOrSetValueIfAbsent`). It survives `reload()` within
+a session, acts at any depth (`pinLast("a.b")` sinks `b` inside `a` only), and a pin on a key that does not
+exist yet stays **latent** until the key appears. Pinning the root path throws.
+
+> **Best-effort per codec.** YAML and JSONC honor pins fully. TOML honors them within the scalar group and
+> within the table group, but never moves a scalar past a table (TOML emits bare `key = value` before
+> `[table]`s) — so a pinned-last **section** works, while a pinned-last scalar stays last only among scalars.
+> JSON's plain output has no structure emitter, so it keeps live-tree order and pins do not apply.
+
 ## Typed getters
 
 Each getter has a zero-default form and a `(path, default)` form:
@@ -114,14 +137,26 @@ cfg.getConfigSection("database");    // ALWAYS a (possibly empty) view — use c
 ```
 
 A `ConfigSection` is a scoped cursor: every method delegates to the owning `Config` with the section's path
-prefixed.
+prefixed. Alongside those sub-path forms, each accessor has a **self** form that operates on the section's OWN
+path. The self reads key on a `Class` (or take no argument), so binding a section to a type needs no
+`getConfig().getValue(getPath(), type)` detour:
 
 ```java
 ConfigSection db = cfg.getConfigSection("database");
-db.setValue("url", "jdbc:...");      // writes "database.url"
-db.getInt("pool.size");              // reads "database.pool.size"
+db.setValue("url", "jdbc:...");      // sub-path: writes "database.url"
+db.getInt("pool.size");              // sub-path: reads "database.pool.size"
 db.getSectionKey();                  // "database"
+
+// self forms — operate on "database" itself:
+DbConfig conf = db.getValue(DbConfig.class);   // bind THIS section to a type (the detour, gone)
+List<Server> nodes = db.getList(Server.class); // ... or to a typed list
+db.setValue(conf);                             // single-arg self write (replaces the section)
+db.mergeValue(conf);                           // ... or merge into it (unknown keys survive)
+db.exists();                                   // self existence check
 ```
+
+> A one-argument `setValue(Object)` / `mergeValue(Object)` / `setComment(String)` targets the section
+> **itself** — pass a sub-path (two args) to reach a child.
 
 ## Path-scoped typed read
 

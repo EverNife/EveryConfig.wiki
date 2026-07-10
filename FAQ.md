@@ -133,6 +133,23 @@ if (cfg.migrateKey("mysql.host", "database.host") == MigrationResult.SOURCE_ABSE
 }
 ```
 
+## How do I keep a `Debug` section always at the bottom of the file?
+
+New keys are appended at the end on save, so a section you want last slowly rises as you seed more keys over
+time. Pin it:
+
+```java
+cfg.pinLast("Debug");     // "Debug" sinks below its siblings on every save, whatever gets seeded later
+```
+
+The pin is an **in-memory policy**, not written to the file — call it again each startup (the same way you
+re-run `@Comment` / `getOrSetValueIfAbsent`). `pinFirst` floats a key to the top, `unpin` clears it, and it
+works at any depth (`pinLast("a.b")` sinks `b` inside `a`).
+
+> Best-effort per format: YAML/JSONC honor it fully; TOML keeps a pinned **section** last but cannot move a
+> scalar past a table; JSON's plain output keeps live-tree order (no structure emitter). See
+> [[The Dynamic API|Dynamic-API]].
+
 ## Can I use the typed/POJO API without a file?
 
 Yes — `Config.inMemory()` gives the full typed/POJO API (setValue/mergeValue, `getValue(path, type)`,
