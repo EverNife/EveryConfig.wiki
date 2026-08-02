@@ -103,6 +103,21 @@ MigrationResult r = cfg.migrateKey(oldPath, newPath);  // moves data + the key's
 // r: MOVED | SAME_PATH | INVALID_ROOT | ALREADY_MIGRATED | SOURCE_ABSENT   (r.moved() for the only mutating case)
 ```
 
+Vertical spacing (blank lines above an entry) — a rendering policy plus a per-path directive:
+
+```java
+cfg.withBlankLineBeforeComments(1);       // 1 blank above every COMMENTED root key (off by default)
+cfg.withBlankLineBeforeComments(1, 2);    // ... reaching down to depth 2
+cfg.withCommentStyle(CommentStyle.of(2, 1));  cfg.getCommentStyle();
+cfg.setComment(path, "\n\ntext");         // directive: 2 blank lines above THIS path, at any depth
+cfg.setBlankLinesBefore(path, 3);  cfg.setBlankLinesBefore(path, 0);  cfg.getBlankLinesBefore(path);
+```
+
+> The policy floors only a **commented** entry, never the first one emitted in its block, never a list
+> element, and never tightens what the file already had (`max(stored, policy)`). Like a pin it is in-memory:
+> re-assert it at startup, it survives `reload()`, nothing is written to mark it. Once emitted, though, the
+> blank lines ARE file data — lowering the policy will not remove them, `setBlankLinesBefore(path, 0)` will.
+
 > `migrateKey` is safe to run unconditionally on every startup: the returned `MigrationResult` tells a
 > real move (`MOVED`) from a benign re-run (`ALREADY_MIGRATED`, source already moved) and from a likely
 > typo (`SOURCE_ABSENT`, neither side exists). When both paths exist the source overwrites the target

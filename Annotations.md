@@ -58,6 +58,23 @@ public int retries = 3;
 - On a `NONE`-fidelity codec the seed is a no-op (no comment emitted). See
   [[Default Values & Comments|Default-Values-and-Comments]].
 
+**Empty lines that OPEN the text are a spacing directive**, not comment content: they become that many blank
+lines above the entry, at any depth. The two forms are the same thing (the lines are flattened with `\n`):
+
+```java
+@Comment({"", "", "Enabled debug modules."})   // two blank lines float above this key
+@Comment("\n\nEnabled debug modules.")         // identical
+```
+
+- An empty line in the **middle** still emits a bare `#`/`//` marker — that behavior is unchanged.
+- A text made **only** of empty lines is not a directive.
+- With a directive, an `OVERRIDE` comment owns the spacing and rewrites it on every save (even down from a
+  wider one the user typed); **without** one it leaves the file's spacing alone.
+- A class-level `@Comment` seeds the header, and a header is never a directive.
+
+See [[Default Values & Comments|Default-Values-and-Comments]] for the config-wide policy
+(`withBlankLineBeforeComments`) this composes with.
+
 ## `@Section` — place a field under a nested path
 
 ```java

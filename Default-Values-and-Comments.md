@@ -51,7 +51,7 @@ A **scalar list** can carry a per-element block comment, addressed by the dotted
 cfg.setComment("tags.0", "the primary tag");
 ```
 
-> Per-element list comments round-trip on **YAML only** — JSON, TOML and JSONC drop them. Object/nested list
+> Per-element list comments round-trip on **YAML and JSONC** — JSON and TOML drop them. Object/nested list
 > elements are not addressed this way. See [[Codecs & Formats|Codecs-and-Formats]].
 
 ### Annotation
@@ -95,6 +95,82 @@ List<String> header = cfg.getHeader();   // empty when none; clearHeader() remov
   `setHeader`/`setDefaultHeader` follow the same precedence.
 
 > Like field comments, header/footer are held in memory but never written on a `NONE`-fidelity codec (JSON).
+
+## Vertical spacing — blank lines above an entry
+
+A file where every comment is glued to the entry above it is hard to read. Two independent mechanisms open it
+up; both are **rendering** decisions, and neither is stored in the file as a setting.
+
+### The policy — a config-wide floor
+
+```java
+cfg.withBlankLineBeforeComments(1);        // one blank line above every COMMENTED root key
+cfg.withBlankLineBeforeComments(1, 2);     // ...reaching down to depth 2 (a top-level section's keys)
+cfg.withCommentStyle(CommentStyle.of(2, 1));   // the same thing, spelled out
+CommentStyle style = cfg.getCommentStyle();
+```
+
+It is a floor, applied at emit time, and it is deliberately narrow:
+
+| It floats a blank line above… | It never touches… |
+|---|---|
+| an entry that carries a **block comment** | an entry with no comment |
+| an entry within `maxDepth` (1 = root keys) | anything deeper than `maxDepth` |
+| an entry that is **not** the first emitted in its block | the first entry of the document, a section or a `[table]` — the header or the parent key already separates it |
+| — | a **list element**, the file header, or the footer |
+| — | spacing the file already had that is **wider** (a floor never tightens) |
+
+Like a key-order pin this is an **in-memory policy**: re-assert it at startup, it survives `reload()`, and
+nothing is written to mark it. It is **off by default**, so a plain load/save is byte-identical.
+
+### The directive — blank lines at one path
+
+Empty lines **opening** a comment are a spacing request, not comment text. They become blank lines above that
+entry, at any depth, whether or not the policy is on:
+
+```java
+cfg.setComment("DebugMode", "\n\nDebug system.");        // two blank lines above DebugMode
+cfg.setBlankLinesBefore("DebugMode", 3);                  // the same thing, without touching the text
+int n = cfg.getBlankLinesBefore("DebugMode");             // what is DECLARED for this path
+cfg.setBlankLinesBefore("DebugMode", 0);                  // and this is how you take them away
+```
+
+The three authoring forms below are identical — the annotation flattens its lines with `\n`:
+
+```java
+@Comment("\n\nEnabled debug modules.")
+@Comment({"", "", "Enabled debug modules."})
+cfg.setComment("DebugMode.modules", "\n\nEnabled debug modules.");
+```
+
+Where both apply, the **wider** one wins: `max(directive, policy)`.
+
+### The rules that keep existing files intact
+
+- An empty line in the **middle** of a comment is unchanged — it still emits a bare `#`/`//` marker.
+- A comment made **only** of empty lines is not a directive; `setComment(p, "")` still emits one bare marker.
+- `setHeader`/`setFooter` are never directives.
+- Writing a comment **without** a directive does not touch spacing — so a `@Comment` OVERRIDE reseed keeps the
+  separation a user typed into the file. With a directive, the author owns it and rewrites it every save.
+- Blank lines that came **from the file** are never re-read as a directive, so a "cushioned" block round-trips
+  as written:
+
+  ```yaml
+  #
+  # Section two
+  #
+  key: 1
+  ```
+
+- A **list element** keeps its own spacing (`setBlankLinesBefore("tags.1", 1)`), and no policy floors it.
+
+> **The ratchet.** Once a save has emitted those blank lines they are part of the file, so a later load reads
+> them as that path's own spacing. Turning the policy off, or lowering it, does **not** take them back —
+> `setBlankLinesBefore(path, 0)` does. A plain-text file carries no record of who put a blank line there.
+
+> Per codec: YAML, JSONC and TOML honor the policy; JSON has no structure emitter and is unaffected. In TOML
+> "the first entry of a block" follows the **emitted** order — bare `key = value` pairs come before
+> sub-sections, so a table's first entry is its first scalar.
 
 ## Moving a key — `migrateKey`
 
