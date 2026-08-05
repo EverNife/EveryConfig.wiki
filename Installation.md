@@ -63,8 +63,7 @@ duplicated classes on the classpath. Remove or exclude it everywhere.
 | `jakarta.validation-api` | the rule vocabulary (`everyconfig-rules` only) — annotations, never a Bean Validation provider | compile (`api`) |
 
 > Jackson types appear on EveryConfig's public surface (`Config.getRoot()` returns an `ObjectNode`), so
-> `databind`/`dataformat` are `api`. The library's **major version tracks Jackson's major**: `1.x` ⟷ Jackson
-> `2.x`. Adopting Jackson 3 (`tools.jackson.*`) would be EveryConfig `2.x`.
+> `databind`/`dataformat` are `api`.
 
 ## Shading on Bukkit/Spigot
 

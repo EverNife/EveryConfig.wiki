@@ -35,8 +35,7 @@ grep -rnE '^\|.*\[\[[^]]*\|[^]]*\]\]' *.md   # should be empty
 - Prefer runnable example code over prose; show the code directly (no "30-second version" callout).
 - Use `>` callouts for the non-obvious — gotchas, comment fidelity, the in-memory-save principle.
 - Keep version coordinates (`everyconfig-core:1.1.0`) consistent; they are maintained by hand, except on
-  `Installation.md`, which the main repo's `verifyDocsVersions` task checks. The library's major tracks
-  Jackson's major (`1.x` ⟷ Jackson `2.x`).
+  `Installation.md`, which the main repo's `verifyDocsVersions` task checks.
 
 ## Special pages
 
