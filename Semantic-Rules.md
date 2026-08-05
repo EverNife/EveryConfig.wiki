@@ -277,6 +277,43 @@ for (RuleSite site : RuleModel.of(ServerConfig.class,
 The order is fully specified (field sites in declaration order, then type sites, then method sites; within a
 member, by annotation type name and declaration order), so a generated screen or report is reproducible.
 
+## Judging a value without a bind
+
+`RuleEvaluator` runs one site against a value you already hold. It is for the reader that is not an entity:
+a scanner with its own field walk and its own key grammar, a screen validating what a user just typed, a
+value assembled in memory.
+
+```java
+RuleEvaluator evaluator = RuleEvaluator.of(StandardRules.engine())
+        .withPolicy(RulePolicy.defaults()
+                .withSeverity(RulePolicy.Severity.LOG)
+                .withCorrections(true));
+
+for (RuleSite site : RuleModel.of(MySettings.class, evaluator.engine().selector())) {
+    RuleEvaluation outcome = evaluator.evaluate(site, config.getConfigSection(key), value,
+            config.contains(key) ? ValueSource.FILE : ValueSource.DEFAULT, settings);
+
+    for (RuleFinding finding : outcome.findings()) {
+        if (finding.severity() == RulePolicy.Severity.THROW) throw new IllegalStateException(finding.message());
+        log.warn(finding.message());
+    }
+    value = outcome.value();          // what a correction rewrote it to, or the value as judged
+}
+```
+
+Everything a bind reads off the tree is a parameter here, because outside a bind nobody else knows it:
+WHERE the value lives (the section, which also carries the config a handler may look around in), WHAT it
+is, WHERE it came from, and WHICH instance declares the field. The violations come back reported at **that
+section's path**, not at the site's: a message naming a key the file does not have teaches nothing.
+
+It never throws for a violation — the severity comes back on the finding and the caller, who owns the log or
+the boot it would abort, decides. A handler that FAILS while judging still throws: a broken rule is a defect,
+not user data.
+
+Two parts of a bind are deliberately absent. `@RuleReview` does not run (a review reads every violation of
+its instance at once, which only a caller that evaluated every site could offer), and a correction is written
+into the field but never into the tree — there is no projection here to carry it.
+
 ## Rule text as file comments
 
 ```java

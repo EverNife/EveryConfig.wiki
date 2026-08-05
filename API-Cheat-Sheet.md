@@ -210,6 +210,12 @@ review    @RuleReview method / RuleReviewer -> accept | override | correct | rep
 for (RuleSite site : RuleModel.of(MyConfig.class, StandardRules.JAKARTA)) {
     site.path();   site.rule();   site.valueType();   site.comment();   site.defaultValue();
 }
+
+// judging outside a bind: you say where the value lives and where it came from
+RuleEvaluation outcome = RuleEvaluator.of(StandardRules.engine()).withPolicy(policy)
+        .evaluate(site, config.getConfigSection(key), value, ValueSource.FILE, owner);
+outcome.findings();   // RuleFinding: violation() severity() message()
+outcome.value();      // corrected value, or the value as judged
 ```
 
 ## Codecs — [[Codecs & Formats|Codecs-and-Formats]]
