@@ -183,6 +183,35 @@ CommentMode.{OVERRIDE, SET_IF_ABSENT}
 @JsonNaming(KeyCaseStrategy.Snake.class)
 ```
 
+## Semantic rules — [[Semantic Rules|Semantic-Rules]]
+
+```java
+config.withRuleEngine(StandardRules.engine());   // jakarta + @Explicit/@OneOf/@Unique; NONE switches all off
+config.withRulePolicy(RulePolicy.defaults()
+        .withSeverity(RulePolicy.Severity.LOG)              // FILE data; null = follow the bind's Coercion
+        .withDefaultViolations(RulePolicy.Severity.REPORT)  // the entity breaking its own rule; THROW by default
+        .withCorrections(true));                            // let a handler rewrite what it rejected
+config.withRuleComments(true);                   // fold each rule's own text into the field's comment
+
+config.hasRuleFixes();   config.clearRuleFixes();           // "the load repaired something" -> save() to keep it
+```
+
+```
+jakarta   @NotNull @Null @NotBlank @NotEmpty @Size @Digits @Min @Max @DecimalMin @DecimalMax
+          @Positive @PositiveOrZero @Negative @NegativeOrZero @Pattern @Email @AssertTrue @AssertFalse
+          @Past @PastOrPresent @Future @FutureOrPresent
+own       @Explicit   @OneOf(value, provider, ignoreCase)   @Unique
+yours     @ConfigRule(MyHandler.class) on your own annotation - fires with no setup line
+review    @RuleReview method / RuleReviewer -> accept | override | correct | report | fail
+```
+
+```java
+// introspection: no Config, no ObjectMapper, no file
+for (RuleSite site : RuleModel.of(MyConfig.class, StandardRules.JAKARTA)) {
+    site.path();   site.rule();   site.valueType();   site.comment();   site.defaultValue();
+}
+```
+
 ## Codecs — [[Codecs & Formats|Codecs-and-Formats]]
 
 ```java

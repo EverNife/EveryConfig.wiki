@@ -3,6 +3,9 @@
 EveryConfig's binding annotations live in `br.com.finalcraft.everyconfig.annotation`. They layer on top of
 plain Jackson, so native `@Json*` annotations keep working too (see [[Entity Binding|Entity-Binding]]).
 
+> These describe how a value is **stored**. For what a value must **mean** — `@Min`, `@Explicit`, `@OneOf`,
+> `@Unique`, and writing your own — see [[Semantic Rules|Semantic-Rules]].
+
 ## `@Key` — rename + case transform
 
 Renames a field's key and/or applies a case transform. Resolution order: `@Key` → `@JsonProperty` → field name.
@@ -128,7 +131,7 @@ class Cfg {
     }
 
     @PostLoad
-    void check(ConfigContext ctx) {        // ctx.issues() are the lenient-bind issues (PostLoad only)
+    void check(ConfigContext ctx) {        // ctx.issues(): coercion + rule issues (@PostLoad and @PostSave)
         if (!ctx.issues().isEmpty()) log.warn("config had {} issues", ctx.issues().size());
     }
 }
@@ -138,5 +141,7 @@ class Cfg {
 - Inherited hook methods (super + sub) all run, de-duplicated by method name.
 - An exception thrown inside is wrapped in a `BindException` (a `BindException` thrown inside propagates as-is).
 - The opt-in `ConfigLifecycle` interface offers the same four hooks for types you cannot annotate.
+- `ctx.issues()` carries both kinds — `LoadIssue.Kind.COERCION` and `.RULE`. It is populated at `@PostLoad`
+  and, when a rule finds something on the way out, at `@PostSave`; it is empty at `@PreLoad`/`@PreSave`.
 
-→ See also [[Entity Binding|Entity-Binding]] · [[@KeyIndex Collections|KeyIndex-Collections]]
+→ See also [[Entity Binding|Entity-Binding]] · [[@KeyIndex Collections|KeyIndex-Collections]] · [[Semantic Rules|Semantic-Rules]]

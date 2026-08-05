@@ -17,6 +17,7 @@
 - [Annotations](Annotations)
 - [Self-Describing Types](Self-Describing-Types)
 - [@KeyIndex Collections](KeyIndex-Collections)
+- [Semantic Rules](Semantic-Rules)
 
 **Operations**
 - [Lifecycle, Reload & Watching](Lifecycle-and-Reload)

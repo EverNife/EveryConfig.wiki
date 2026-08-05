@@ -7,7 +7,8 @@ EveryConfig is a Jackson-backed configuration library for the JVM. The canonical
 overlay preserves comments, and typed entity binding is a *derived view* that merges into the tree rather than
 replacing it.
 
-- **Group / artifact:** `br.com.finalcraft:EveryConfig` · **Version:** `1.0.1`
+- **Group:** `br.com.finalcraft.everyconfig` · **Artifacts:** `everyconfig-core` (+ optional
+  `everyconfig-rules`) · **Version:** `1.1.0`
 - **Root package:** `br.com.finalcraft.everyconfig`
 - Pure Java — no Bukkit/Spigot API, no EverNifeCore.
 
@@ -21,6 +22,7 @@ replacing it.
 | Pick a format (YAML/JSON/TOML/JSONC) | [Codecs & Formats](Codecs-and-Formats) |
 | Map config to typed objects | [Entity Binding](Entity-Binding) |
 | Use `@Key` / `@Comment` / `@Section` / `@KeyIndex` / `@PostLoad` | [Annotations](Annotations) |
+| Declare what a value must MEAN (`@Min`, `@Explicit`, `@OneOf`) | [Semantic Rules](Semantic-Rules) |
 | Store a keyed collection | [@KeyIndex Collections](KeyIndex-Collections) |
 | Save / reload / watch a file | [Lifecycle, Reload & Watching](Lifecycle-and-Reload) |
 | How it fits together | [Architecture Overview](Architecture-Overview) |

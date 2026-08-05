@@ -31,6 +31,8 @@ EveryConfig is a thin set of layers over one canonical Jackson tree.
 | **I/O** | `io` | `BackStore` SPI + `AtomicFileBackStore`: atomic write, `.bak` rescue, reload, poll watcher, async executor. |
 | **Binding** | `binding`, `binding.schema`, `binding.merge`, `binding.introspect` | The typed view: `EntityBinder`, the schema model, smart-merge + `@KeyIndex` indexing (`KeyIndexer`), the Jackson annotation bridge. |
 | **Annotations** | `annotation` | `@Key`, `@Comment`, `@Section`, `@KeyIndex`, `@PostLoad` (+ `KeyTransformCase`, `CommentMode`). |
+| **Rule seam** | `rule` | The mechanism and **zero rules**: `@ConfigRule`, `RuleEngine`/`RuleSelector`/`RuleHandler`, `RuleModel`/`RuleSite` (introspection with no `Config`), `RulePolicy`, `@RuleReview`, and the driver the binder runs. One package on purpose — the driver builds its contexts through package-private constructors. |
+| **Rule vocabulary** | `ruleset`, `ruleset.jakarta` *(the `everyconfig-rules` artifact)* | The only place a concrete rule lives: jakarta's 22 constraints read natively, plus `@Explicit`/`@OneOf`/`@Unique` and `StandardRules`. See [Semantic Rules](Semantic-Rules). |
 
 ## The 5 design decisions
 
