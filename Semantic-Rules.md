@@ -33,7 +33,7 @@ public class ServerConfig {
 
     @Comment("Auth token. Fill it before the service will start.")
     @Explicit @NotBlank
-    private String token = "";
+    private String token = "changeme";       // a seed @NotBlank accepts, and @Explicit still demands better
 
     @OneOf(value = {"MONGO", "SQL", ""}, ignoreCase = true)
     private String dbType = "";
@@ -197,6 +197,21 @@ public final class LoadedWorlds implements OneOfSource {
 `@Explicit` has an honest limit: seeding writes the default into the file, so after the first save the key
 exists and the rule is satisfied. It catches the **first run** — exactly when the warning matters — not
 forever.
+
+That same mechanic makes one declaration illegal: a rule beside `@Explicit` that refuses the field's own
+default.
+
+```java
+@Explicit @NotBlank
+public String apiToken = "";        // fails: nothing valid to seed, no first run that can pass
+```
+
+The default is what a fresh file is seeded with and what `@Explicit` asks the operator to overwrite, so a
+neighbour that rejects it leaves the operator a file that is already broken. It is a defect in the code, so
+it fails on **every** application — a run whose file happens to be filled in does not hide it — and the
+message names both annotations. Give the field a default the neighbour accepts (`"changeme"`), make it
+nullable, or drop one of the two. Only a neighbour the **attached** engine claims counts: with jakarta not
+attached, `@NotBlank` never fires and the empty seed is one that config writes.
 
 ## The entity gets the last word
 
@@ -373,6 +388,17 @@ public final class WorldExistsHandler implements RuleHandler {
 > A handler must be **stateless and thread-safe** with a no-argument constructor: one instance is created per
 > handler class and shared by every config, concurrently. An idempotent internal cache (a compiled pattern)
 > is fine; per-bind state is not.
+
+A handler that has to judge something other than its own site — a neighbouring rule, a value it wants a
+second opinion on — goes through `context.engine()`, the engine *this config* attached:
+
+```java
+RuleEvaluator.of(context.engine())
+        .evaluate(sibling, context.section(), sibling.defaultValue(), ValueSource.DEFAULT, context.owner());
+```
+
+Reaching for a fixed vocabulary instead would let an annotation nobody attached an engine for decide a bind
+behind the config's back. That is how `@Explicit` weighs the rules beside it.
 
 To read a vocabulary that cannot carry `@ConfigRule` — someone else's annotations — implement `RuleEngine`
 with your own `selector()` and attach it. `RuleEngine.compose(a, b)` chains two by claim: a site the first
