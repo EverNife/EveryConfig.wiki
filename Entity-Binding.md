@@ -164,4 +164,47 @@ class Holder {
 > `ObsoletePolicy.REMOVE`: the `@JsonTypeInfo` discriminator is treated as a declared key, not an obsolete
 > one, so it is never stripped.
 
-→ See also [[Annotations]] · [[@KeyIndex Collections|KeyIndex-Collections]]
+## Custom scalar types via Jackson modules
+
+A type whose stored form is a **single value** — a reference resolved against a registry, an id, a platform
+type — is taught to EveryConfig the way it is taught to Jackson: register a module on the mapper you hand the
+codec. Nothing is registered on the EveryConfig side.
+
+```java
+ObjectMapper mapper = new YamlCodec().getObjectMapper()
+        .copy()                                     // the codec's default mapper is SHARED - copy before adding to it
+        .registerModule(new HandleModule(registry));  // Handle <-> its bare key
+
+Codec codec = new YamlCodec(mapper);                // build the codec ONCE and share it
+Config config = Config.open(path, codec);
+config.setValue("data", owner);
+```
+
+```yaml
+data:
+  name: owner
+  handles:
+    - alpha        # each Handle is one token, not an embedded object
+    - beta
+```
+
+A value stored as one token has **no sub-paths**, and the binder treats it as a leaf accordingly:
+
+- the lifecycle walk does not descend into it, so whatever it holds internally — a registry, a cache, a live
+  entity owned by something else — is never visited, and never fired at a path the file does not have;
+- the same fact makes the walk *cheaper*: a config type holding nothing but such values has no reachable
+  hook, so it skips the walk entirely.
+
+> **Hooks declared inside such a type never fire.** There is no sub-path for their `ConfigSection` to point
+> at, so the walk skips them and logs a warning once per type — put the hooks on the type that OWNS the
+> value. See [[Annotations]].
+
+> **The skip-the-walk shortcut needs a `final` type.** A non-final one could be substituted at runtime by a
+> subtype the mapper writes as an object of fields after all, so its owner still gets its walk: no hook is
+> ever skipped on a guess. (At runtime the walk judges each value by its real class, so a non-final scalar
+> value is still stopped at — the `final` requirement only gates the static shortcut.)
+
+> `Map`/`List`/array values are always walked structurally — a *container* type replaced wholesale by a
+> custom serializer is outside this rule and is still descended.
+
+→ See also [[Annotations]] · [[@KeyIndex Collections|KeyIndex-Collections]] · [[Codecs and Formats|Codecs-and-Formats]]

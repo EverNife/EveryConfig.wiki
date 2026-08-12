@@ -141,6 +141,10 @@ class Cfg {
 - Inherited hook methods (super + sub) all run, de-duplicated by method name.
 - An exception thrown inside is wrapped in a `BindException` (a `BindException` thrown inside propagates as-is).
 - The opt-in `ConfigLifecycle` interface offers the same four hooks for types you cannot annotate.
+- A type stored as ONE token has no sub-path to fire at, so hooks declared on it never run: that is a
+  compact list element (`@EveryConfigCompactValue`) or a type a Jackson module serializes as a scalar
+  ([[Entity Binding|Entity-Binding]]). EveryConfig logs a warning once per type instead of skipping in
+  silence — move the hooks to the type that owns the value.
 - `ctx.issues()` carries both kinds — `LoadIssue.Kind.COERCION` and `.RULE`. It is populated at `@PostLoad`
   and, when a rule finds something on the way out, at `@PostSave`; it is empty at `@PreLoad`/`@PreSave`.
 
