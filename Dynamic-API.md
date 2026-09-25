@@ -167,7 +167,8 @@ db.exists();                                   // self existence check
 DbConfig db = cfg.getValue("database", DbConfig.class);              // bind the "database" subtree
 DbConfig db = cfg.getValue("database", DbConfig.class, yamlCodec);   // override the codec
 
-cfg.getValue("database", DbConfig.class);  // absent path → the type's defaults
+cfg.getValue("database", DbConfig.class);  // absent path → the POJO's defaults
+cfg.getValue("spawn", Location.class);     // absent path, custom deserializer → null (never handed {})
 cfg.getValue("", RootConfig.class);        // root path ("" or null) → the whole tree
 ```
 

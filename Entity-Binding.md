@@ -22,7 +22,9 @@ List<LoadIssue> issues = binder.lastLoadIssues();
 ## Read a subtree: `getValue`
 
 `getValue(path, type)` is the **path-scoped `loadAs`** — it binds the subtree at a dotted path to a
-fresh POJO. An absent path binds the type's defaults; a root path (`""` or `null`) binds the whole tree.
+fresh POJO. An absent path binds a POJO's defaults; for a
+type the mapper does not read as a bean (a scalar, a container, a type with its own deserializer) it reads
+`null`, and that deserializer is never called. A root path (`""` or `null`) binds the whole tree.
 
 ```java
 PoolConfig pool = cfg.getValue("database.pool", PoolConfig.class);   // bind just database.pool

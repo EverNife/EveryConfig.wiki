@@ -143,7 +143,7 @@ BindOptions.defaults()
 ```
 
 > `getValue`'s 2-arg form needs a codec from `open()` (else `IllegalStateException`); an absent path
-> binds the type's defaults, a root path (`""`/`null`) binds the whole tree.
+> binds a POJO's defaults (and reads `null` for a scalar, container or custom-deserialized type), a root path (`""`/`null`) binds the whole tree.
 > `COMMENT_OUT` keeps the obsolete key but stamps a deprecation block comment — LOSSLESS codecs only
 > (degrades to `PRESERVE` on a NONE/LOSSY codec).
 
