@@ -19,8 +19,8 @@ repositories {
 }
 
 dependencies {
-    implementation 'br.com.finalcraft.everyconfig:everyconfig-core:1.4.0'
-    implementation 'br.com.finalcraft.everyconfig:everyconfig-rules:1.4.0'   // optional
+    implementation 'br.com.finalcraft.everyconfig:everyconfig-core:1.4.1'
+    implementation 'br.com.finalcraft.everyconfig:everyconfig-rules:1.4.1'   // optional
 }
 ```
 
@@ -35,14 +35,14 @@ dependencies {
 <dependency>
   <groupId>br.com.finalcraft.everyconfig</groupId>
   <artifactId>everyconfig-core</artifactId>
-  <version>1.4.0</version>
+  <version>1.4.1</version>
 </dependency>
 
 <!-- optional -->
 <dependency>
   <groupId>br.com.finalcraft.everyconfig</groupId>
   <artifactId>everyconfig-rules</artifactId>
-  <version>1.4.0</version>
+  <version>1.4.1</version>
 </dependency>
 ```
 
