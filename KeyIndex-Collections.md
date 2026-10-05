@@ -43,6 +43,49 @@ List<Account> back = cfg.getList("accounts", Account.class);
 > `getList` discriminates by the stored node's shape: an object section is read key-major, a plain array is
 > read positionally — so a `@KeyIndex` type stored (legacy) as an array still binds, ids coming from the body.
 
+## As a field of a bean
+
+A `List`, `Set` or array field whose element type carries `@KeyIndex` gets the same layout when the bean is
+bound, at the root or nested, so a block of named entries lives in the settings bean and takes a `@Comment`:
+
+```java
+class Settings {
+    @Comment("Each section is an account, named by its key.")
+    public List<Account> accounts = new ArrayList<>(Arrays.asList(
+            new Account("alice", 100), new Account("bob", 50)));
+}
+
+Settings settings = cfg.getOrMergeValue("", new Settings());
+```
+
+```yaml
+# Each section is an account, named by its key.
+accounts:
+  alice:
+    balance: 100
+  bob:
+    balance: 50
+```
+
+- **The file wins.** Once the file has the section, its entries are the collection; a default element the
+  file does not hold is not brought back.
+- **The collection owns the membership.** A binding write (`mergeValue`, `setValue`, `getOrMergeValue`) merges
+  each element into its own section - a key the entity does not declare survives inside it - and removes the
+  section of an element that left the collection.
+- **An empty collection** is written as `[]`.
+- **A section that does not bind** (a stale `accounts.enabled: [...]`, a key the id type cannot take) is one
+  `LoadIssue` at `accounts.<key>` and is skipped; one bad value inside an entry is an issue at
+  `accounts.<key>.<field>` and only that field keeps its default. `Coercion.STRICT` throws instead.
+- **Element hooks** receive a section at `owner.accounts.<id>`.
+
+> **A file written before this layout still reads.** A field stored as a plain list of objects binds as it
+> always did, ids coming from the body. The first binding write after that turns it into the keyed section, so
+> the next `save()` changes the file's layout. A section the read skipped is dropped by that write as well:
+> the bean could not hold it, and the collection owns the membership.
+
+> The layout follows the field's **declared** element type. A `List<Object>` or a raw `List` that happens to
+> hold `@KeyIndex` entities stays a plain list, and so does a list nested inside a `Map` handed to `setValue`.
+
 ## Why a keyed section
 
 - **Stable identity.** Entries are addressed by their index value, not position — reordering the file or
@@ -121,8 +164,7 @@ read), and a malformed element is skipped leniently.
 > compact via the dynamic API (there is no per-call opt-out). A `@KeyIndex` type keeps its keyed layout — that
 > check wins.
 
-> This is the **dynamic API** only — a nested `List<T>` field inside a bound POJO stays rich. Both this and
-> `@KeyIndex` intercept the same dynamic collection path; a nested-field form is not covered yet.
+> The compact form is the **dynamic API** only — a nested `List<T>` field inside a bound POJO stays rich.
 
 ### A type you cannot annotate — a resolver
 
