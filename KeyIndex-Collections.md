@@ -76,6 +76,7 @@ accounts:
 - **A section that does not bind** (a stale `accounts.enabled: [...]`, a key the id type cannot take) is one
   `LoadIssue` at `accounts.<key>` and is skipped; one bad value inside an entry is an issue at
   `accounts.<key>.<field>` and only that field keeps its default. `Coercion.STRICT` throws instead.
+  `getOrMergeValue` writes neither back: the unbindable section and the bad value stay in the file as typed.
 - **Element hooks** receive a section at `owner.accounts.<id>`.
 
 > **A file written before this layout still reads.** A field stored as a plain list of objects binds as it

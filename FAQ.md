@@ -28,7 +28,8 @@ and larger.
 
 It won't — lenient bind (the default) keeps the field's **real default**: the bad node is removed from a
 working copy of the tree and the bind is retried. Check `binder.lastLoadIssues()` to see what was skipped, or
-use `STRICT` to fail fast. See [[Entity Binding|Entity-Binding]].
+use `STRICT` to fail fast. `getOrMergeValue` also leaves the bad text in the file instead of writing the
+default over it. See [[Entity Binding|Entity-Binding]].
 
 ## A key the user added by hand disappeared after a binding write
 

@@ -117,6 +117,12 @@ take a `List<LoadIssue>` to inspect them and decide whether to reject the config
 > **Lenient keeps the real default.** The bad node is removed from a working copy of the tree and the bind is
 > retried, so the field keeps the POJO's actual default value — not a zeroed placeholder.
 
+> **`getOrMergeValue` keeps the unreadable value in the file.** It reads the bean and then writes it back to
+> seed missing keys; the write-back leaves every path that produced a coercion `LoadIssue` as the file had it,
+> so `yMax: abc` stays `abc` on save while the bean holds the default and the issue reaches
+> `LoadIssueAware`/`@PostLoad`. The admin fixes the text; nothing is lost silently. A value a rule corrected is
+> written as usual.
+
 ## Obsolete keys
 
 `BindOptions.ObsoletePolicy` decides what happens to a file key the bound schema no longer declares:
